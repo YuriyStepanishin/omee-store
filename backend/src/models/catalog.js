@@ -17,6 +17,17 @@ export async function loadCatalog(pool,{includeDrafts=false,productId=null,produ
  return result.rows.map(row=>({...row,...catalogDetails(row),image:row.images[0]||'',price:Number(row.price),oldPrice:row.oldPrice===null?null:Number(row.oldPrice)}));
 }
 
+export async function loadCartProducts(pool, ids) {
+ const sourceIds = [...new Set(ids)];
+ if (sourceIds.length === 0) return [];
+ const {rows} = await pool.query(
+  'SELECT DISTINCT product_id FROM product_variants WHERE source_product_id=ANY($1::uuid[])',
+  [sourceIds]
+ );
+ const productIds = [...new Set([...sourceIds, ...rows.map(row => row.product_id)])];
+ return loadCatalog(pool, {productIds});
+}
+
 export async function loadCatalogCategories(pool,{includeInactive=false}={}){return (await pool.query("SELECT id,name,slug FROM categories WHERE slug NOT LIKE 'import-%' AND slug NOT LIKE 'brand-%' AND ($1::boolean OR is_active) ORDER BY name",[includeInactive])).rows;}
 
 // Paginated public listing. All filters apply in SQL before LIMIT/OFFSET.
