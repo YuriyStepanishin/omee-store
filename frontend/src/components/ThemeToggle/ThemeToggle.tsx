@@ -18,7 +18,7 @@ function setTheme(theme: 'light' | 'dark') {
   listeners.forEach(listener => listener());
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
   return (
     <button
@@ -29,7 +29,7 @@ export default function ThemeToggle() {
       onClick={() => setTheme(dark ? 'light' : 'dark')}
     >
       <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
-      <span className={css.themeLabel}>Тема</span>
+      {!iconOnly && <span className={css.themeLabel}>Тема</span>}
     </button>
   );
 }
