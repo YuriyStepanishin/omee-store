@@ -57,6 +57,7 @@
 
 .nav .mobileOnly,
 .mobileAccount,
+.mobileActions,
 .menu {
   display: none;
 }
@@ -211,8 +212,7 @@
   }
 
   .catalogButton,
-  .profileLink,
-  .accountShortcut:not(.cartButton),
+  .actions,
   .nav {
     display: none;
   }
@@ -256,11 +256,16 @@
     border-top: 1px solid var(--color-chrome-accent);
   }
 
-  .actions {
-    gap: 6px;
+  .mobileActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
   }
 
-  .themeToggle {
-    padding-inline: 6px;
+  .mobileActions .themeToggle {
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
   }
 }

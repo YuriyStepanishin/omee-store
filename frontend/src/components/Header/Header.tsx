@@ -24,7 +24,50 @@ export default function Header() {
   const { ids } = useFavorites();
   const accountLabel = user ? user.name.trim() || user.email : 'Увійти';
   const accountHref = user ? '/profile' : '/login';
+  const accountTitle = user ? `Профіль: ${accountLabel}` : 'Увійти';
   const closeMenu = () => setOpenForPath(null);
+  function showCart() {
+    closeMenu();
+    openCart();
+  }
+  const favoritesShortcut = (
+    <Link
+      className={css.accountShortcut}
+      href="/profile/wishlist"
+      aria-label={`Список бажань${user ? `: ${ids.length}` : ''}`}
+      title="Список бажань"
+      onClick={closeMenu}
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        aria-hidden="true"
+      >
+        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+      </svg>
+      {user && ids.length > 0 && (
+        <span className={css.shortcutCount}>{ids.length}</span>
+      )}
+    </Link>
+  );
+  const cartShortcut = (
+    <button
+      type="button"
+      className={`${css.accountShortcut} ${css.cartButton}`}
+      onClick={showCart}
+      aria-label={`Кошик: ${itemsCount}`}
+      title="Кошик"
+    >
+      <CartIcon />
+      {itemsCount > 0 && (
+        <span className={css.shortcutCount}>{itemsCount}</span>
+      )}
+    </button>
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -84,30 +127,47 @@ export default function Header() {
             </svg>
             Каталог
           </Link>
-          <button
-            ref={menu}
-            type="button"
-            className={css.menu}
-            aria-label={open ? 'Закрити меню' : 'Відкрити меню'}
-            aria-controls="navigation"
-            aria-expanded={open}
-            onClick={() => setOpenForPath(open ? null : pathname)}
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
+          <div className={css.mobileActions}>
+            {favoritesShortcut}
+            {cartShortcut}
+            <ThemeToggle iconOnly />
+            <Link
+              className={css.accountShortcut}
+              href={accountHref}
+              aria-label={accountTitle}
+              title={accountTitle}
+              onClick={closeMenu}
             >
-              <path
-                d={open ? 'm6 6 12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16'}
-              />
-            </svg>
-          </button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1" />
+              </svg>
+            </Link>
+            <button
+              ref={menu}
+              type="button"
+              className={css.menu}
+              aria-label={open ? 'Закрити меню' : 'Відкрити меню'}
+              aria-controls="navigation"
+              aria-expanded={open}
+              onClick={() => setOpenForPath(open ? null : pathname)}
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path
+                  d={open ? 'm6 6 12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16'}
+                />
+              </svg>
+            </button>
+          </div>
           <nav
             id="navigation"
             aria-label="Головне меню"
@@ -155,8 +215,8 @@ export default function Header() {
             <Link
               className={css.profileLink}
               href={accountHref}
-              title={user ? `Профіль: ${accountLabel}` : 'Увійти'}
-              aria-label={user ? `Профіль: ${accountLabel}` : 'Увійти'}
+              title={accountTitle}
+              aria-label={accountTitle}
             >
               {accountLabel}
             </Link>
@@ -179,42 +239,8 @@ export default function Header() {
                 <path d="M8 8h8M8 12h8M8 16h5" />
               </svg>
             </Link>
-            <Link
-              className={css.accountShortcut}
-              href="/profile/wishlist"
-              aria-label={`Список бажань${user ? `: ${ids.length}` : ''}`}
-              title="Список бажань"
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
-              >
-                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
-              </svg>
-              {user && ids.length > 0 && (
-                <span className={css.shortcutCount}>{ids.length}</span>
-              )}
-            </Link>
-            <button
-              type="button"
-              className={`${css.accountShortcut} ${css.cartButton}`}
-              onClick={() => {
-                closeMenu();
-                openCart();
-              }}
-              aria-label={`Кошик: ${itemsCount}`}
-              title="Кошик"
-            >
-              <CartIcon />
-              {itemsCount > 0 && (
-                <span className={css.shortcutCount}>{itemsCount}</span>
-              )}
-            </button>
+            {favoritesShortcut}
+            {cartShortcut}
             <ThemeToggle />
           </div>
         </div>
