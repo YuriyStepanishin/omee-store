@@ -251,6 +251,7 @@
 .catalog-filter-mobile:has(select:focus-visible) {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;
+  border-radius: 10px;
 }
 .catalog-filter-footer {
   display: flex;
