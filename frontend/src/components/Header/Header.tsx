@@ -209,6 +209,18 @@ export default function Header() {
               <Link href="/profile/wishlist" onClick={closeMenu}>
                 Список бажань{user && ids.length > 0 ? ` (${ids.length})` : ''}
               </Link>
+              <button
+                type="button"
+                className={css.mobileMenuAction}
+                onClick={() => {
+                  menu.current?.focus();
+                  showCart();
+                }}
+              >
+                <CartIcon />
+                Кошик{itemsCount > 0 ? ` (${itemsCount})` : ''}
+              </button>
+              <ThemeToggle className={css.mobileMenuAction} />
             </div>
           </nav>
           <div className={css.actions}>

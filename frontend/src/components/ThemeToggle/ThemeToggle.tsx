@@ -18,12 +18,15 @@ function setTheme(theme: 'light' | 'dark') {
   listeners.forEach(listener => listener());
 }
 
-export default function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
+export default function ThemeToggle({
+  iconOnly = false,
+  className,
+}: { iconOnly?: boolean; className?: string }) {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
   return (
     <button
       type="button"
-      className={css.themeToggle}
+      className={className ? `${css.themeToggle} ${className}` : css.themeToggle}
       aria-label={dark ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
       title={dark ? 'Світла тема' : 'Темна тема'}
       onClick={() => setTheme(dark ? 'light' : 'dark')}

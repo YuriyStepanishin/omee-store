@@ -256,6 +256,28 @@
     border-top: 1px solid var(--color-chrome-accent);
   }
 
+  .mobileAccount .mobileMenuAction {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    min-height: 44px;
+    font-weight: 600;
+    text-align: start;
+  }
+
+  .mobileMenuAction svg,
+  .mobileAccount .themeToggle span:first-child {
+    width: 20px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
   .mobileActions {
     display: flex;
     flex: none;
