@@ -13,6 +13,35 @@ import ThemeToggle from '../ThemeToggle/ThemeToggle';
 import css from '../shared/Layout.module.css';
 import { useFavorites } from '@/hooks/useFavorites';
 
+const wishlistIcon = (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.7"
+    aria-hidden="true"
+  >
+    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+  </svg>
+);
+
+const ordersIcon = (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.7"
+    aria-hidden="true"
+  >
+    <rect x="4" y="3" width="16" height="18" rx="3" />
+    <path d="M8 8h8M8 12h8M8 16h5" />
+  </svg>
+);
+
 export default function Header() {
   const user = useAuthStore(state => state.user);
   const pathname = usePathname();
@@ -38,17 +67,7 @@ export default function Header() {
       title="Список бажань"
       onClick={closeMenu}
     >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        aria-hidden="true"
-      >
-        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
-      </svg>
+      {wishlistIcon}
       {user && ids.length > 0 && (
         <span className={css.shortcutCount}>{ids.length}</span>
       )}
@@ -203,11 +222,13 @@ export default function Header() {
               <Link href={accountHref} onClick={closeMenu}>
                 {user ? 'Профіль' : 'Увійти'}
               </Link>
-              <Link href="/profile/orders" onClick={closeMenu}>
-                Мої замовлення
+              <Link href="/profile/orders" className={css.mobileMenuAction} onClick={closeMenu}>
+                {ordersIcon}
+                <span>Мої замовлення</span>
               </Link>
-              <Link href="/profile/wishlist" onClick={closeMenu}>
-                Список бажань{user && ids.length > 0 ? ` (${ids.length})` : ''}
+              <Link href="/profile/wishlist" className={css.mobileMenuAction} onClick={closeMenu}>
+                {wishlistIcon}
+                <span>Список бажань{user && ids.length > 0 ? ` (${ids.length})` : ''}</span>
               </Link>
               <button
                 type="button"
@@ -238,18 +259,7 @@ export default function Header() {
               aria-label="Мої замовлення"
               title="Мої замовлення"
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
-              >
-                <rect x="4" y="3" width="16" height="18" rx="3" />
-                <path d="M8 8h8M8 12h8M8 16h5" />
-              </svg>
+              {ordersIcon}
             </Link>
             {favoritesShortcut}
             {cartShortcut}

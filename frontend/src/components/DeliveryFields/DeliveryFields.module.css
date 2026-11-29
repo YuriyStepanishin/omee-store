@@ -71,3 +71,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.picker {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.options {
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.options li {
+  padding: 10px 8px;
+  min-height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.options li:is(:hover, [data-active='true'], [aria-selected='true']) {
+  background: var(--color-primary-soft);
+}

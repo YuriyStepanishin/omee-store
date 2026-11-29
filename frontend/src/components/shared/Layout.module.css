@@ -278,6 +278,10 @@
     text-align: center;
   }
 
+  .mobileMenuAction svg {
+    height: 20px;
+  }
+
   .mobileActions {
     display: flex;
     flex: none;
