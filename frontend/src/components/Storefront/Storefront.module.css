@@ -46,6 +46,33 @@
 .btn--ghost:hover {
   background: var(--color-primary-soft);
 }
+.hero-placeholder {
+  width: min(100%, 1920px);
+  aspect-ratio: 1942 / 809;
+  margin-inline: auto;
+  background: var(--color-bg-alt);
+}
+
+.catalog-placeholder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.catalog-placeholder span {
+  min-height: 240px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+@media (max-width: 767px) {
+  .catalog-placeholder {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .catalog-filters {
   padding: 10px 22px 4px;
   margin-bottom: 24px;

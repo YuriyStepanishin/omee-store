@@ -32,6 +32,21 @@ export function storeController(config,dataDir) {
   return response;
  }
  return {
+ banners:async(_req,res)=>{
+  const banners=config.mode==='demo'
+    ? catalog.banners ?? []
+    : await contentRepository(getPool(config.databaseUrl)).publicBanners();
+  res.json({banners});
+ },
+ journal:async(_req,res)=>{
+  if(config.mode==='demo')return res.json({media:catalog.media,blog:catalog.blog});
+  const pool=getPool(config.databaseUrl);
+  const [media,blog]=await Promise.all([
+   contentRepository(pool).publicMedia(),
+   articleRepository(pool).list(),
+  ]);
+  res.json({media,blog});
+ },
  info:async(req,res)=>res.json({info:config.mode==='demo'?catalog.info:await contentRepository(getPool(config.databaseUrl)).publicInfo()}),
  catalog:async(req,res)=>res.json(config.mode==='demo'?{...catalog,demo:true}:await readCatalog(false,req.query?.lightweight==='1')),
  cartProducts:async(req,res)=>{

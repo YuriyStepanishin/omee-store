@@ -5,12 +5,14 @@ export function storeRoutes(config,dataDir) {
  const router=Router();
  const controller=storeController(config,dataDir);
  
- router.use(['/store-info','/catalog','/catalog-page','/catalog-facets','/cart-products'],(req,res,next)=>{
+ router.use(['/store-info','/store-banners','/store-journal','/catalog','/catalog-page','/catalog-facets','/cart-products'],(req,res,next)=>{
    res.set('Cache-Control','no-store');
    next();
  });
 
  router.get('/store-info',controller.info);
+ router.get('/store-banners',controller.banners);
+ router.get('/store-journal',controller.journal);
  router.get('/catalog',controller.catalog);
  router.get('/catalog-page',controller.catalogPage);
  router.post('/cart-products',controller.cartProducts);
