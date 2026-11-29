@@ -16,7 +16,7 @@ import ProductModal from '@/components/ProductModal/ProductModal';
 import Link from 'next/link';
 import { PRODUCT_LINES, type ProductLine } from '@/constants/productLines';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   fetchCatalog,
@@ -161,6 +161,11 @@ export default function App() {
   const [brand, setBrand] = useState('all');
   const [line, setLine] = useState<ProductLine | 'all'>('all');
   const [search, setSearch] = useState('');
+  const [catalogPanel, setCatalogPanel] = useState<'search' | 'filters' | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (catalogPanel === 'search') searchInput.current?.focus();
+  }, [catalogPanel]);
   const desktop = useDesktop();
   const [catalogPage, setCatalogPage] = useState(1);
   const [catalogSort, setCatalogSort] = useState('newest');
@@ -343,21 +348,44 @@ export default function App() {
         <section className={cx('section')} id="catalog">
           <div className={cx('container')}>
             <h2 className={cx('section__title')}>Каталог</h2>
-            <section className={cx('catalog-filters')} aria-labelledby="catalog-filters-title">
+            <section className={cx('catalog-filters')} aria-label="Фільтри й пошук">
               <div className={cx('catalog-filter-header')}>
-                <h3 id="catalog-filters-title">
+                <button
+                  type="button"
+                  className={cx('catalog-filter-toggle')}
+                  aria-expanded={catalogPanel === 'filters'}
+                  aria-controls="catalog-filter-options"
+                  onClick={() => setCatalogPanel(panel => panel === 'filters' ? null : 'filters')}
+                >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 3v18M12 3v18M19 3v18" />
                     <path d="M3 15h4M10 8h4M17 13h4" strokeWidth="3" />
                   </svg>
                   Фільтри
-                </h3>
+                  <span className={cx('catalog-filter-arrow')} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={cx('catalog-search-toggle')}
+                  aria-label={catalogPanel === 'search' ? 'Згорнути пошук' : 'Відкрити пошук'}
+                  aria-expanded={catalogPanel === 'search'}
+                  aria-controls="catalog-search-panel"
+                  onClick={() => setCatalogPanel(panel => panel === 'search' ? null : 'search')}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6.5" />
+                    <path d="m15.5 15.5 5 5" />
+                  </svg>
+                </button>
+              </div>
+              <div id="catalog-search-panel" hidden={catalogPanel !== 'search'}>
                 <label className={cx('search-label')}>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="10.5" cy="10.5" r="6.5" />
                     <path d="m15.5 15.5 5 5" />
                   </svg>
                   <input
+                    ref={searchInput}
                     type="search"
                     aria-label="Пошук товарів"
                     placeholder="Назва або артикул"
@@ -366,67 +394,71 @@ export default function App() {
                   />
                 </label>
               </div>
-              <div className={cx('product-lines')} role="group" aria-label="Лінійка товарів">
-                {[
-                  { id: 'all', label: 'Усі товари' } as const,
-                  ...PRODUCT_LINES,
-                ].map(item => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={line === item.id}
-                    onClick={() => {
-                      setLine(item.id);
-                      setCategory('all');
-                      setBrand('all');
-                      setSearch('');
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+              <div id="catalog-filter-options" hidden={catalogPanel !== 'filters'}>
+                <div className={cx('product-lines')} role="group" aria-label="Лінійка товарів">
+                  {[
+                    { id: 'all', label: 'Усі товари' } as const,
+                    ...PRODUCT_LINES,
+                  ].map(item => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={line === item.id}
+                      onClick={() => {
+                        setLine(item.id);
+                        setCategory('all');
+                        setBrand('all');
+                        setSearch('');
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <CatalogFilter
+                  label="Бренд"
+                  value={brand}
+                  options={[
+                    { value: 'all', label: 'Усі бренди' },
+                    ...(facets.data?.brands ?? []).map(name => ({ value: name, label: name })),
+                  ]}
+                  onChange={setBrand}
+                />
+                <CatalogFilter
+                  label="Категорія товарів"
+                  value={category}
+                  options={[
+                    { value: 'all', label: 'Усі категорії' },
+                    ...(facets.data?.categories ?? []).map(name => ({ value: name, label: name })),
+                  ]}
+                  onChange={setCategory}
+                />
+                <CatalogFilter
+                  label="Сортування"
+                  value={catalogSort}
+                  options={catalogSortOptions}
+                  onChange={setCatalogSort}
+                />
               </div>
-              <CatalogFilter
-                label="Бренд"
-                value={brand}
-                options={[
-                  { value: 'all', label: 'Усі бренди' },
-                  ...(facets.data?.brands ?? []).map(name => ({ value: name, label: name })),
-                ]}
-                onChange={setBrand}
-              />
-              <CatalogFilter
-                label="Категорія товарів"
-                value={category}
-                options={[
-                  { value: 'all', label: 'Усі категорії' },
-                  ...(facets.data?.categories ?? []).map(name => ({ value: name, label: name })),
-                ]}
-                onChange={setCategory}
-              />
-              <CatalogFilter
-                label="Сортування"
-                value={catalogSort}
-                options={catalogSortOptions}
-                onChange={setCatalogSort}
-              />
               <div className={cx('catalog-filter-footer')}>
                 <p className={cx('catalog-count')} role="status">
-                  Знайдено товарів <strong>{catalogTotal ?? '…'}</strong>
+                  Знайдено: {catalogTotal ?? '…'}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBrand('all');
-                    setCategory('all');
-                    setSearch('');
-                    setLine('all');
-                    setCatalogSort('newest');
-                    setCatalogPage(1);
-                  }}
-                >
-                  Скинути
-                </button>
+                {catalogPanel === 'filters' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBrand('all');
+                      setCategory('all');
+                      setSearch('');
+                      setLine('all');
+                      setCatalogSort('newest');
+                      setCatalogPage(1);
+                    }}
+                  >
+                    Скинути
+                  </button>
+                )}
               </div>
             </section>
             {pageQuery.isFetching && <p role="status">Завантаження товарів…</p>}

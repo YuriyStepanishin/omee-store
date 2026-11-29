@@ -47,7 +47,7 @@
   background: var(--color-primary-soft);
 }
 .catalog-filters {
-  padding: 16px 22px 10px;
+  padding: 10px 22px 4px;
   margin-bottom: 24px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -55,19 +55,44 @@
   box-shadow: var(--shadow-soft);
 }
 .catalog-filter-header {
-  display: grid;
-  grid-template-columns: 1fr minmax(0, 325px);
-  align-items: center;
-  gap: 16px;
-}
-.catalog-filter-header h3 {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.catalog-filter-toggle,
+.catalog-search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+}
+.catalog-filter-toggle {
   gap: 8px;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
 }
-.catalog-filter-header svg {
+.catalog-search-toggle {
+  width: 44px;
+}
+.catalog-search-toggle:hover,
+.catalog-search-toggle[aria-expanded='true'] {
+  background: var(--color-primary-soft);
+}
+.catalog-filter-toggle .catalog-filter-arrow {
+  transform: translateY(-2px) rotate(45deg);
+}
+.catalog-filter-toggle[aria-expanded='true'] .catalog-filter-arrow {
+  transform: translateY(2px) rotate(225deg);
+}
+.catalog-filter-header svg,
+.search-label svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -78,7 +103,7 @@
 .search-label {
   position: relative;
   display: block;
-  min-width: 0;
+  margin-bottom: 12px;
   color: var(--color-muted);
 }
 .search-label svg {
@@ -101,7 +126,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 16px 0;
+  margin: 0 0 12px;
 }
 .product-lines button {
   padding: 6px 12px;
@@ -221,20 +246,10 @@
   text-underline-offset: 4px;
 }
 .catalog-count {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  padding-block: 10px;
   color: var(--color-muted);
   font-size: 13px;
   font-weight: 650;
-}
-.catalog-count strong {
-  min-width: 32px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .categories {
@@ -564,15 +579,10 @@
     font-size: 30px;
   }
   .catalog-filters {
-    padding: 14px 16px 8px;
-  }
-  .catalog-filter-header {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    padding-inline: 16px;
   }
   .product-lines {
     gap: 6px;
-    margin: 12px 0;
   }
   .product-lines button {
     min-height: 36px;
