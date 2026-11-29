@@ -17,8 +17,22 @@ const siteInfo = value => {
 };
 const missing = () =>
   Object.assign(new Error('Запис не знайдено.'), { status: 404 });
+const publicMediaSql = "SELECT id,title,type,url,cover,to_jsonb(site_media)->'source' AS source FROM site_media WHERE is_active ORDER BY sort_order,created_at";
+const publicBannersSql = 'SELECT id,title,image_url AS "imageUrl",link FROM banners WHERE is_active ORDER BY id';
+
 export function contentRepository(pool) {
+  async function publicRows(sql) {
+    try {
+      return (await pool.query(sql)).rows;
+    } catch (error) {
+      if (error.code === '42P01') return [];
+      throw error;
+    }
+  }
+
   return {
+    publicBanners: () => publicRows(publicBannersSql),
+    publicMedia: () => publicRows(publicMediaSql),
     async publicInfo() {
       try {
         const result = await pool.query(
@@ -34,12 +48,8 @@ export function contentRepository(pool) {
       try {
         const [settings, media, banners] = await Promise.all([
           pool.query("SELECT value FROM site_settings WHERE key='info'"),
-          pool.query(
-            "SELECT id,title,type,url,cover,to_jsonb(site_media)->'source' AS source FROM site_media WHERE is_active ORDER BY sort_order,created_at"
-          ),
-          pool.query(
-            'SELECT id,title,image_url AS "imageUrl",link FROM banners WHERE is_active ORDER BY id'
-          ),
+          pool.query(publicMediaSql),
+          pool.query(publicBannersSql),
         ]);
         return {
           info: siteInfo(settings.rows[0]?.value),

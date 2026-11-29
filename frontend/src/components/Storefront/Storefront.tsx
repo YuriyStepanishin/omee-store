@@ -14,12 +14,15 @@ import {
 } from '@/components/ProductCard/productPackaging';
 import ProductModal from '@/components/ProductModal/ProductModal';
 import Link from 'next/link';
+import { BRAND } from '@/constants/brand';
 import { PRODUCT_LINES, type ProductLine } from '@/constants/productLines';
 
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
-  fetchCatalog,
+  fetchStoreBanners,
+  fetchStoreInfo,
+  fetchStoreJournal,
   fetchCatalogPage,
   fetchCatalogFacets,
   fetchProduct,
@@ -139,22 +142,40 @@ function NumberedPagination({
 }
 import type { Product } from '@/types/store';
 export default function App() {
-  const {
-    data: catalog,
-    error,
-    isPending,
-    refetch,
-  } = useQuery({
-    queryKey: ['catalog', 'public'],
-    queryFn: fetchCatalog,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-    retry: false,
-    refetchOnWindowFocus: false,
+  const banners = useQuery({
+    queryKey: ['catalog', 'banners'],
+    queryFn: fetchStoreBanners,
+    staleTime: 5 * 60_000,
   });
-  const facets = useQuery({
-    queryKey: ['catalog', 'facets'],
-    queryFn: fetchCatalogFacets,
+  const { data: storeInfo } = useQuery({
+    queryKey: ['catalog', 'info'],
+    queryFn: fetchStoreInfo,
+  });
+  const info = storeInfo?.info;
+  const journalSection = useRef<HTMLElement>(null);
+  const [journalRequested, setJournalRequested] = useState(false);
+
+  useEffect(() => {
+    const section = journalSection.current;
+    if (!section) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setJournalRequested(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setJournalRequested(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '160px 0px' });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  const journal = useQuery({
+    queryKey: ['catalog', 'journal'],
+    queryFn: fetchStoreJournal,
+    enabled: journalRequested,
     staleTime: 5 * 60_000,
   });
   const [category, setCategory] = useState('all');
@@ -162,6 +183,12 @@ export default function App() {
   const [line, setLine] = useState<ProductLine | 'all'>('all');
   const [search, setSearch] = useState('');
   const [catalogPanel, setCatalogPanel] = useState<'search' | 'filters' | null>(null);
+  const facets = useQuery({
+    queryKey: ['catalog', 'facets'],
+    queryFn: fetchCatalogFacets,
+    enabled: catalogPanel === 'filters',
+    staleTime: 5 * 60_000,
+  });
   const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (catalogPanel === 'search') searchInput.current?.focus();
@@ -245,8 +272,7 @@ export default function App() {
   const [usefulColumns, setUsefulColumns] = useState(3);
   const [usefulPage, setUsefulPage] = useState(0);
   const { items, addToCart, openCart } = useCart();
-  const products = catalog?.products ?? [];
-  const aboutParagraphs = (catalog?.info.description || '')
+  const aboutParagraphs = (info?.description || '')
     .split(/\n\s*\n/)
     .map(paragraph => paragraph.trim())
     .filter(Boolean);
@@ -270,8 +296,8 @@ export default function App() {
   }, [usefulColumns]);
   const usefulPageSize = usefulColumns * 2;
   const usefulItems = [
-    ...(catalog?.media ?? []).map(item => ({ type: 'media' as const, item })),
-    ...(catalog?.blog ?? []).map(item => ({ type: 'article' as const, item })),
+    ...(journal.data?.media ?? []).map(item => ({ type: 'media' as const, item })),
+    ...(journal.data?.blog ?? []).map(item => ({ type: 'article' as const, item })),
   ];
   const usefulPageCount = Math.ceil(usefulItems.length / usefulPageSize);
   const currentUsefulPage = Math.min(
@@ -283,7 +309,6 @@ export default function App() {
     (currentUsefulPage + 1) * usefulPageSize
   );
 
-  const lineProducts = products;
   const visible = desktop
     ? desktopCatalog.data?.products ?? []
     : [...new Map(mobileCatalog.data?.pages.flatMap(page =>
@@ -310,22 +335,6 @@ export default function App() {
     setLastAdded(product.id);
     setCartNotice(product.title + ' — додано до кошика.');
   }
-  if (error)
-    return (
-      <main className={cx('container section')}>
-        <h1>Магазин тимчасово недоступний</h1>
-        <p role="alert">{error.message}</p>
-        <button className={cx('btn')} onClick={() => void refetch()}>
-          Спробувати ще раз
-        </button>
-      </main>
-    );
-  if (isPending || !catalog)
-    return (
-      <p className={cx('container section')} role="status">
-        Завантаження магазину…
-      </p>
-    );
   return (
     <>
       <main>
@@ -341,10 +350,14 @@ export default function App() {
             </button>
           </div>
         )}
-        {catalog.info.announcement && (
-          <div className={cx('announcement')}>{catalog.info.announcement}</div>
+        {info?.announcement && (
+          <div className={cx('announcement')}>{info.announcement}</div>
         )}
-        <HeroCarousel banners={catalog.banners ?? []} />
+        {banners.isPending ? (
+          <div className={cx('hero-placeholder')} aria-hidden="true" />
+        ) : (
+          <HeroCarousel banners={banners.data?.banners ?? []} />
+        )}
         <section className={cx('section')} id="catalog">
           <div className={cx('container')}>
             <h2 className={cx('section__title')}>Каталог</h2>
@@ -415,6 +428,15 @@ export default function App() {
                     </button>
                   ))}
                 </div>
+                {facets.isPending && <p role="status">Завантаження фільтрів…</p>}
+                {facets.isError && (
+                  <p role="alert">
+                    Не вдалося завантажити бренди й категорії.{' '}
+                    <button type="button" onClick={() => void facets.refetch()}>
+                      Повторити
+                    </button>
+                  </p>
+                )}
                 <CatalogFilter
                   label="Бренд"
                   value={brand}
@@ -461,7 +483,14 @@ export default function App() {
                 )}
               </div>
             </section>
-            {pageQuery.isFetching && <p role="status">Завантаження товарів…</p>}
+            {pageQuery.isPending && (
+              <>
+                <p role="status">Завантаження товарів…</p>
+                <div className={cx('catalog-placeholder')} aria-hidden="true">
+                  {Array.from({ length: 4 }, (_, index) => <span key={index} />)}
+                </div>
+              </>
+            )}
             {pageQuery.isError && (
               <p role="alert">
                 Помилка завантаження каталогу.{' '}
@@ -470,7 +499,7 @@ export default function App() {
                 </button>
               </p>
             )}
-            {!pageQuery.isError && (
+            {pageQuery.isSuccess && (
               <ProductResults
                 key={JSON.stringify([
                   line,
@@ -522,29 +551,35 @@ export default function App() {
                 )}
               </button>
             )}
-            {!visible.length &&
-              !pageQuery.isFetching &&
-              !pageQuery.isPending && (
-                <p role="status">
-                  {pageQuery.isPending
-                    ? 'Завантаження товарів…'
-                    : catalogTotal === 0 &&
-                        category === 'all' &&
-                        brand === 'all' &&
-                        !debouncedSearch
-                      ? 'Каталог наповнюється. Товари з’являться після публікації.'
-                      : 'Товарів за цим запитом немає.'}
-                </p>
-              )}
+            {pageQuery.isSuccess && !pageQuery.isFetching && !visible.length && (
+              <p role="status">
+                {catalogTotal === 0 &&
+                category === 'all' &&
+                brand === 'all' &&
+                line === 'all' &&
+                !debouncedSearch
+                  ? 'Каталог наповнюється. Товари з’являться після публікації.'
+                  : 'Товарів за цим запитом немає.'}
+              </p>
+            )}
           </div>
         </section>
-        <section className={cx('section section--alt')} id="media">
+        <section ref={journalSection} className={cx('section section--alt')} id="media">
           <div className={cx('container')}>
             <Link href="/blog" className={cx('journal-title-link')}>
               <h2 className={cx('section__title')}>Наш журнал про корисне</h2>
             </Link>
             <p>Статті, відео, фото та поради з догляду за волоссям.</p>
 
+            {journalRequested && journal.isPending && <p role="status">Завантаження матеріалів…</p>}
+            {journal.isError && (
+              <p role="alert">
+                Не вдалося завантажити матеріали.{' '}
+                <button type="button" onClick={() => void journal.refetch()}>
+                  Повторити
+                </button>
+              </p>
+            )}
             <ul className={cx('useful-grid')}>
               {visibleUsefulItems.map(entry =>
                 entry.type === 'media' ? (
@@ -601,7 +636,7 @@ export default function App() {
             <div>
               <p className={cx('about__eyebrow')}>Про магазин</p>
               <h2 className={cx('section__title')} id="about-heading">
-                {catalog.info.heading}
+                {info?.heading || BRAND.name}
               </h2>
               {aboutParagraphs[0] && (
                 <p className={cx('about__lead')}>{aboutParagraphs[0]}</p>
