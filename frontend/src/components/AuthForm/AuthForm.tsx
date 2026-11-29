@@ -11,6 +11,7 @@ import css from './Auth.module.css';
 const schema = z.object({
   name: z.string().optional(),
   email: z.string().email('Вкажіть коректний email.'),
+  phone: z.string().optional(),
   password: z
     .string()
     .min(8, 'Щонайменше 8 символів.')
@@ -33,18 +34,28 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setError,
     formState: { errors, isSubmitting },
   } = useForm<Fields>({ resolver: zodResolver(schema) });
-  async function submit({ confirmPassword, ...values }: Fields) {
+  async function submit({ name, email, phone, password, confirmPassword }: Fields) {
     setMessage('');
-    if (isRegister && (!values.name || values.name.trim().length < 2)) {
-      setError('name', { message: 'Вкажіть ім’я (від 2 символів).' });
-      return;
-    }
-    if (isRegister && confirmPassword !== values.password) {
-      setError('confirmPassword', { message: 'Паролі не збігаються.' });
-      return;
-    }
     try {
-      const user = await (isRegister ? registerAccount({...values,confirmPassword}) : login(values));
+      const credentials = { email, password };
+      let user;
+      if (isRegister) {
+        if (!name || name.trim().length < 2) {
+          setError('name', { message: 'Вкажіть ім’я (від 2 символів).' });
+          return;
+        }
+        if (!phone?.trim()) {
+          setError('phone', { message: 'Вкажіть номер телефону.' }, { shouldFocus: true });
+          return;
+        }
+        if (confirmPassword !== password) {
+          setError('confirmPassword', { message: 'Паролі не збігаються.' });
+          return;
+        }
+        user = await registerAccount({ ...credentials, name, phone, confirmPassword });
+      } else {
+        user = await login(credentials);
+      }
       setSession(user);
       router.replace('/profile');
     } catch (error) {
@@ -87,6 +98,25 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             <span className={css.error}>{errors.email.message}</span>
           )}
         </label>
+        {isRegister && (
+          <label>
+            <span>Телефон <span aria-hidden="true">*</span></span>
+            <input
+              {...register('phone')}
+              type="tel"
+              autoComplete="tel"
+              placeholder="+380 XX XXX XX XX"
+              maxLength={25}
+              required
+              disabled={isSubmitting}
+              aria-invalid={Boolean(errors.phone)}
+              aria-describedby={errors.phone ? 'phone-error' : undefined}
+            />
+            {errors.phone && (
+              <span id="phone-error" className={css.error}>{errors.phone.message}</span>
+            )}
+          </label>
+        )}
         <div className={css.passwordField}>
           <label htmlFor="auth-password">Пароль</label>
           <div className={css.passwordControl}>

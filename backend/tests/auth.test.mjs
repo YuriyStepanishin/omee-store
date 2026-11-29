@@ -13,10 +13,16 @@ const user = {
   phone: null,
   role: 'CUSTOMER',
 };
+const registration = {
+  name: user.name,
+  email: user.email,
+  password: 'Password123',
+  confirmPassword: 'Password123',
+  phone: '067 123 45 67',
+};
 test('password confirmation and minimum length are enforced by the server', () => {
-  const data = {name:'Юра',email:user.email,password:'Password123',confirmPassword:'Password123'};
-  assert.throws(()=>parseAuth(registerSchema,{...data,confirmPassword:'different'}),{status:400});
-  assert.throws(()=>parseAuth(registerSchema,{...data,password:'short',confirmPassword:'short'}),{status:400});
+  assert.throws(()=>parseAuth(registerSchema,{...registration,confirmPassword:'different'}),{status:400,message:'Паролі не збігаються.'});
+  assert.throws(()=>parseAuth(registerSchema,{...registration,password:'short',confirmPassword:'short'}),{status:400,message:'Пароль має містити щонайменше 8 символів.'});
   assert.throws(()=>parseAuth(changePasswordSchema,{currentPassword:'old',password:'Password123',confirmPassword:'different'}),{status:400});
 });
 
@@ -41,19 +47,15 @@ test('changing a password verifies the old password and revokes sessions transac
 test('registration validates input and rejects role injection', () => {
   assert.equal(
     parseAuth(registerSchema, {
-      name: 'Юра',
+      ...registration,
       email: ' TEST@example.com ',
-      password: 'Password123',
-      confirmPassword: 'Password123',
     }).email,
     'test@example.com'
   );
   assert.throws(
     () =>
       parseAuth(registerSchema, {
-        name: 'Юра',
-        email: user.email,
-        password: 'Password123',
+        ...registration,
         role: 'ADMIN',
       }),
     { status: 400 }
@@ -61,12 +63,30 @@ test('registration validates input and rejects role injection', () => {
   assert.throws(
     () =>
       parseAuth(registerSchema, {
-        name: 'Юра',
-        email: user.email,
+        ...registration,
         password: 'я'.repeat(40),
+        confirmPassword: 'я'.repeat(40),
       }),
-    { status: 400 }
+    { status: 400, message: 'Пароль завеликий. Максимум 72 байти.' }
   );
+});
+test('registration requires a valid phone number and normalizes it', () => {
+  for (const phone of [undefined, '', '  ']) {
+    assert.throws(() => parseAuth(registerSchema, { ...registration, phone }), {
+      status: 400,
+      message: 'Вкажіть номер телефону.',
+    });
+  }
+  for (const phone of ['телефон', '1234567890', '+380 67 123', '+380 67 123 45 678']) {
+    assert.throws(() => parseAuth(registerSchema, { ...registration, phone }), {
+      status: 400,
+      message: 'Вкажіть коректний номер телефону.',
+    });
+  }
+  for (const phone of ['067 123 45 67', '+380 (67) 123-45-67', '380671234567']) {
+    assert.equal(parseAuth(registerSchema, { ...registration, phone }).phone, '+380671234567');
+  }
+  assert.equal(parseAuth(registerSchema, { ...registration, phone: '+48 123 456 789' }).phone, '+48123456789');
 });
 test('access and refresh tokens are not interchangeable; wrong secrets fail', () => {
   const session = signSession(user, config);
@@ -94,19 +114,17 @@ test('registration hashes password, stores refresh digest, and omits password fr
   const client = {
     async query(sql, args) {
       calls.push({ sql, args });
-      return { rows: sql.startsWith('INSERT INTO users') ? [user] : [] };
+      return { rows: sql.startsWith('INSERT INTO users') ? [{ ...user, phone: args[2] }] : [] };
     },
     release() {
       released = true;
     },
   };
   const service = authService({ connect: async () => client }, config);
-  const result = await service.register({
-    name: user.name,
-    email: user.email,
-    password: 'Password123',
-  });
+  const result = await service.register(parseAuth(registerSchema, registration));
   const inserted = calls.find(c => c.sql.startsWith('INSERT INTO users'));
+  assert.equal(inserted.args[2], '+380671234567');
+  assert.equal(result.user.phone, inserted.args[2]);
   assert.notEqual(inserted.args[3], 'Password123');
   assert.ok(await bcrypt.compare('Password123', inserted.args[3]));
   assert.equal(result.user.password, undefined);
