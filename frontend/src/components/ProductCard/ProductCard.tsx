@@ -22,10 +22,10 @@ export function ProductPrice({ product: p }: { product: Product }) {
   if (!Number.isFinite(p.price) || p.price <= 0) return null;
   return (
     <span className={css.price}>
+      <span className={css.currentPrice}>{money(p.price)}</span>
       {p.oldPrice != null && p.oldPrice > p.price && (
         <del>{money(p.oldPrice)}</del>
       )}
-      {money(p.price)}
     </span>
   );
 }
@@ -97,6 +97,7 @@ export default function ProductCard({
     ?? variants.find(option => option.price > 0 && option.stock > 0)
     ?? variants[0];
   const shown = withPackaging(p, variant);
+  const rating = p.reviewSummary?.average;
   return (
     <li
       className={css.card}
@@ -117,11 +118,14 @@ export default function ProductCard({
           images={p.images}
           alt={p.title}
         />
-        <ProductBadges badges={p.badges} limit={3}/>
+        <ProductBadges badges={p.badges} limit={3} className={css.photoBadges} />
       </button>
       <div className={css.meta}>
         <p className={css.brand}>
-          {[p.brand, p.category].filter(Boolean).join(' · ')}
+          {p.brand || p.category}
+          {p.brand && p.category && (
+            <span className={css.brandCategory}> · {p.category}</span>
+          )}
         </p>
         <FavoriteButton productId={p.id} title={p.title} />
       </div>
@@ -135,11 +139,19 @@ export default function ProductCard({
         <button
           type="button"
           className={css.reviewLink}
+          data-rated={rating != null}
           onClick={() => onOpen('reviews')}
           aria-label={`Відгуки про ${p.title}`}
         >
-          <ReviewRating summary={p.reviewSummary} />
-          <span>Відгуки</span>
+          <span className={css.reviewFull}>
+            <ReviewRating summary={p.reviewSummary} />
+            <span className={css.reviewText}>Відгуки</span>
+          </span>
+          {rating != null && (
+            <span className={css.reviewCompact}>
+              <span aria-hidden="true">★</span> {rating.toLocaleString('uk-UA')} ({p.reviewSummary?.count})
+            </span>
+          )}
         </button>
       )}
       <p className={css.description}>{p.description}</p>
