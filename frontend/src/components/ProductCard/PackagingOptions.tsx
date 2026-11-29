@@ -16,8 +16,13 @@ export default function PackagingOptions({
   }
 
   return (
-    <div className={css.packaging} role="group" aria-label="Фасування">
-      <span>Фасування</span>
+    <div
+      className={css.packaging}
+      data-single={variants.length === 1}
+      role="group"
+      aria-label="Фасування"
+    >
+      <span className={css.packagingLabel}>Фасування</span>
       <div className={css.packagingOptions}>
         {variants.length === 1 ? (
           <span className={css.packagingOption}>{packagingLabel(variants[0])}</span>
