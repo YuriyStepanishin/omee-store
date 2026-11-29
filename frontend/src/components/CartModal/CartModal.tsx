@@ -99,18 +99,22 @@ export default function CartModal() {
     }
   }, [isOpen]);
 
-  const lines = items.map(item => ({
-    ...item,
-    product: (() => {
-      const base = cartProducts.data?.products.find(p => p.id === item.productId || p.variants?.some(v => v.sourceProductId === item.productId));
-      if (!base) return undefined;
-      const variant = base.variants?.find(v => v.sourceProductId === item.productId);
-      if (!variant) return base.variants?.length ? undefined : base;
-      const chosen = withPackaging(base, variant);
-      return {...chosen, title: variant.volume == null ? chosen.title : `${chosen.title} · ${packagingLabel(variant)}`};
-    })(),
-  }));
-  const ready = Boolean(catalog) && (items.length===0 || Boolean(cartProducts.data));
+  const productsLoaded = cartProducts.isSuccess;
+  const lines = productsLoaded ? items.map(item => {
+    const base = cartProducts.data?.products.find(product =>
+      product.id === item.productId ||
+      product.variants?.some(variant => variant.sourceProductId === item.productId)
+    );
+    if (!base) return { ...item, product: undefined };
+    const variant = base.variants?.find(option => option.sourceProductId === item.productId);
+    if (!variant) {
+      return { ...item, product: base.variants?.length ? undefined : base };
+    }
+    const chosen = withPackaging(base, variant);
+    const title = variant.volume == null ? chosen.title : `${chosen.title} · ${packagingLabel(variant)}`;
+    return { ...item, product: { ...chosen, title } };
+  }) : [];
+  const ready = Boolean(catalog) && (items.length === 0 || productsLoaded);
   const orderable = lines.flatMap(line =>
     line.product &&
     canAddProduct(line.product) &&
@@ -243,7 +247,10 @@ export default function CartModal() {
               <button
                 type="button"
                 className={css.link}
-                onClick={() => {void refetch();void cartProducts.refetch();}}
+                onClick={() => {
+                  if (catalogError) void refetch();
+                  if (cartProducts.error) void cartProducts.refetch();
+                }}
               >
                 Спробувати ще раз
               </button>
@@ -360,7 +367,7 @@ export default function CartModal() {
               </ul>
               {items.length > 0 && (
                 <div className={css.footer}>
-                  <p className={css.total}>Разом: {money(total)}</p>
+                  <p className={css.total}>Разом: {productsLoaded ? money(total) : '—'}</p>
                   <button
                     type="button"
                     className={css.primary}

@@ -2,7 +2,7 @@ import {articleRepository} from '../models/articles.js';
 import {contentRepository} from '../models/content.js';
 import {catalog} from '../../catalog.mjs';
 import {getPool} from '../config/db.js';
-import {loadCatalog,loadCatalogPage,loadCatalogFacets,loadCatalogCategories} from '../models/catalog.js';
+import {loadCatalog,loadCartProducts,loadCatalogPage,loadCatalogFacets,loadCatalogCategories} from '../models/catalog.js';
 import {createOrder} from '../models/orders.js';
 import {validateOrder} from '../validators/order.js';
 import {saveDemoOrder} from '../services/fileOrderStore.js';
@@ -38,10 +38,7 @@ export function storeController(config,dataDir) {
   if(config.mode==='demo')return res.json({products:catalog.products});
   const ids=req.body?.ids;
   if(!Array.isArray(ids)||ids.length>100||ids.some(id=>typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))return res.status(400).json({message:'Некоректний список товарів.'});
-  const pool=getPool(config.databaseUrl);
-  const {rows}=await pool.query('SELECT DISTINCT product_id FROM product_variants WHERE source_product_id=ANY($1::uuid[])',[...new Set(ids)]);
-  const products=rows.length?await loadCatalog(pool,{productIds:rows.map(row=>row.product_id)}):[];
-  res.json({products});
+  res.json({products:await loadCartProducts(getPool(config.databaseUrl),ids)});
  },
  catalogFacets:async(req,res)=>res.json(config.mode==='demo'?{categories:[...new Set(catalog.products.map(p=>p.category).filter(Boolean))],brands:[...new Set(catalog.products.map(p=>p.brand).filter(Boolean))]}:await loadCatalogFacets(getPool(config.databaseUrl))),
  catalogPage:async(req,res)=>res.json(config.mode==='demo'?(()=>{const page=Math.max(1,Number(req.query.page)||1),limit=24;const products=catalog.products.filter(p=>(!req.query.search||p.title?.toLowerCase().includes(String(req.query.search).toLowerCase()))&&(!req.query.brand||p.brand===req.query.brand)&&(!req.query.category||p.category===req.query.category)&&(!req.query.line||p.audience===req.query.line));return {products:products.slice((page-1)*limit,page*limit),page,limit,total:products.length,pages:Math.ceil(products.length/limit)};})():await loadCatalogPage(getPool(config.databaseUrl),{page:req.query.page,limit:req.query.limit,search:req.query.search,brand:req.query.brand,category:req.query.category,line:req.query.line,sort:req.query.sort})),
