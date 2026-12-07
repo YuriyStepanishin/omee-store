@@ -13,8 +13,6 @@ export function createDeliveryService({
   const novaPoshtaWarehouses = new Map();
   const pendingNovaPoshtaWarehouses = new Map();
   const novaPoshtaKey = env.NOVA_POSHTA_API_KEY?.trim();
-  const configured = carrier =>
-    carrier === 'meest' || Boolean(carrier === 'nova_poshta' ? novaPoshtaKey : env.UKRPOSHTA_BEARER);
   async function request(url, options = {}) {
     try {
       const response = await fetcher(url, {
@@ -112,23 +110,6 @@ export function createDeliveryService({
     }
     return pendingNovaPoshtaWarehouses.get(cityRef);
   }
-  async function up(method, params) {
-    const data = await request(
-      'https://www.ukrposhta.ua/address-classifier-ws/' +
-        method +
-        '?' +
-        new URLSearchParams(params),
-      {
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${env.UKRPOSHTA_BEARER}`,
-        },
-      }
-    );
-    if (!data.Entries || !Object.hasOwn(data.Entries, 'Entry'))
-      throw fail('Укрпошта повернула некоректну відповідь довідника.');
-    return list(data.Entries.Entry);
-  }
   async function meest(city, type) {
     const data = await request(
       'https://publicapi.meest.com/branches?' +
@@ -151,39 +132,34 @@ export function createDeliveryService({
     return data.result;
   }
   return {
-    status: () =>
-      Object.fromEntries(
-        ['nova_poshta', 'ukrposhta', 'meest'].map(carrier => [
-          carrier,
-          { configured: configured(carrier) },
-        ])
-      ),
+    status: () => ({
+      nova_poshta: { configured: Boolean(novaPoshtaKey) },
+      meest: { configured: true },
+    }),
     async lookup({
       carrier,
       kind,
       q = '',
       cityRef = '',
-      regionRef = '',
       type = 'branch',
     }) {
       if (
-        !['nova_poshta', 'ukrposhta', 'meest'].includes(carrier) ||
+        !['nova_poshta', 'meest'].includes(carrier) ||
         !['cities', 'points'].includes(kind) ||
-        !['branch', 'locker'].includes(type) ||
-        (carrier === 'ukrposhta' && type === 'locker')
+        !['branch', 'locker'].includes(type)
       )
         throw fail('Некоректні параметри доставки.', 400);
-      for (const v of [q, cityRef, regionRef])
+      for (const v of [q, cityRef])
         if (typeof v !== 'string' || v.length > 120)
           throw fail('Некоректний пошуковий запит.', 400);
-      if (!configured(carrier))
+      if (carrier === 'nova_poshta' && !novaPoshtaKey)
         throw fail(
           'Довідник цього перевізника ще не налаштований. Введіть адресу вручну.'
         );
       if (kind === 'cities' && q.trim().length < 2) return [];
       if (kind === 'points' && !cityRef)
         throw fail('Спочатку оберіть населений пункт.', 400);
-      const key = JSON.stringify([carrier, kind, q, cityRef, regionRef, type]);
+      const key = JSON.stringify([carrier, kind, q, cityRef, type]);
       const hit = cache.get(key);
       if (hit && hit.until > Date.now()) return hit.value;
       let value;
@@ -209,37 +185,6 @@ export function createDeliveryService({
           value = points.filter(point => point.locker === (type === 'locker') && (
             !term || (number && point.number ? point.number === number : point.label.toLocaleLowerCase('uk').includes(term))
           )).map(({ id, label }) => ({ id, label }));
-        }
-      } else if (carrier === 'ukrposhta') {
-        if (kind === 'cities')
-          value = (
-            await up('get_city_by_region_id_and_district_id_and_city_ua', {
-              city_ua: q,
-            })
-          ).map(r => ({
-            id: r.CITY_ID,
-            regionRef: r.REGION_ID,
-            label: [r.CITY_UA, r.REGION_UA, r.DISTRICT_UA]
-              .filter(Boolean)
-              .join(', '),
-          }));
-        else {
-          if (!regionRef) throw fail('Повторно оберіть населений пункт.', 400);
-          value = (
-            await up('get_postoffices_by_city_id', {
-              city_id: cityRef,
-              region_id: regionRef,
-            })
-          )
-            .filter(
-              r => String(r.LOCK_CODE) === '0' && String(r.IS_SECURITY) !== '1'
-            )
-            .map(r => ({
-              id: r.ID,
-              label: [r.POSTINDEX, r.PO_SHORT, r.ADDRESS]
-                .filter(Boolean)
-                .join(', '),
-            }));
         }
       } else {
         const rows = await meest(

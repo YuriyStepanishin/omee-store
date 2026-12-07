@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import css from './DeliveryFields.module.css';
 
-export type DirectoryOption = { id: string; label: string; regionRef?: string };
+export type DirectoryOption = { id: string; label: string };
 
 export default function DirectoryCombobox({
   label,

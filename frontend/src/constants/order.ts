@@ -45,7 +45,6 @@ export function deliveryLabel(method: string) {
 export function trackingPage(method: string) {
   const links: Record<string, string> = {
     nova_poshta: 'https://tracking.novaposhta.ua/',
-    ukrposhta: 'https://track.ukrposhta.ua/',
     meest: 'https://ua.meest.com/parcel-track',
   };
   return links[method.split(':')[0]];

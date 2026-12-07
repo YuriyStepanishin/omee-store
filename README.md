@@ -67,7 +67,7 @@ npm run build
 
 Vercel: Framework Next.js, Root Directory `frontend`, Node.js 22. Увімкніть `Include source files outside of the Root Directory`, щоб Next міг зібрати наявний Express-код із `backend/`. Install Command: `npm ci --prefix ../backend && npm ci`; Build Command: `npm run build`; Output Directory залиште автоматичним для Next.js. Не додавайте catch-all rewrite: Next API Route `src/pages/api/[...path].js` передає всі `/api/*` Express handler-у, решту URL обробляє App Router.
 
-У Vercel Environment Variables задайте `STORE_MODE=postgres`, Neon `DATABASE_URL` із `sslmode=require`, два різні JWT secrets довжиною від 32 символів, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` і `CLOUDINARY_API_SECRET`. Для доставки додайте `NOVA_POSHTA_API_KEY` та/або `UKRPOSHTA_BEARER` за потреби. `API_ORIGIN` у production не потрібний: серверні запити статей використовують deployment `VERCEL_URL`. Не задавайте secrets як `NEXT_PUBLIC_*`.
+У Vercel Environment Variables задайте `STORE_MODE=postgres`, Neon `DATABASE_URL` із `sslmode=require`, два різні JWT secrets довжиною від 32 символів, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` і `CLOUDINARY_API_SECRET`. Для довідника Нової пошти додайте `NOVA_POSHTA_API_KEY`. `API_ORIGIN` у production не потрібний: серверні запити статей використовують deployment `VERCEL_URL`. Не задавайте secrets як `NEXT_PUBLIC_*`.
 
 У Cloudinary Console вручну створіть два **підписані** Upload Presets:
 
@@ -96,20 +96,19 @@ Preview deployments мають використовувати окрему Neon 
 Розділи: категорії, товари, інформація/контакти, фото/відео, акційні банери, промокоди. Редагування захищене серверною перевіркою ADMIN. У видаленні використовується приховування, яке можна скасувати через редагування. Файли надсилаються в Cloudinary через бекенд, посилання зберігаються в Neon після збереження форми. Без Cloudinary можна вказувати готові HTTPS-посилання. Промокоди поки не застосовуються до суми checkout; онлайн-оплата не підключена.
 ## Довідники доставки
 
-Оформлення підтримує відділення / кур’єра для трьох перевізників та поштомати Нової пошти й Meest. Міста й пункти отримання завантажуються через серверні `/api/delivery/cities` та `/api/delivery/points`. Ключі не передаються браузеру. Якщо довідник недоступний, покупець може ввести адресу вручну.
+Під час оформлення можна обрати самовивіз або доставку Новою поштою чи Meest у відділення, у поштомат або кур’єром. Міста й пункти отримання завантажуються через серверні `/api/delivery/cities` та `/api/delivery/points`. Ключ Нової пошти зберігається на сервері. Якщо довідник недоступний, покупець може ввести адресу вручну.
 
 У `backend/.env` додайте:
 
 ```dotenv
 NOVA_POSHTA_API_KEY=
-UKRPOSHTA_BEARER=
 ```
 
-Ключ Нової пошти створюється в бізнес-кабінеті (Налаштування → Безпека). Bearer Укрпошти надається до договору; використовується адресний класифікатор v3.20. Meest PublicAPI не потребує ключа. Після зміни `.env` перезапустіть backend. `/api/delivery/status` показує наявність налаштувань, а не результат перевірки зв’язку.
+Ключ Нової пошти створюється в бізнес-кабінеті (Налаштування → Безпека). Meest PublicAPI працює без ключа. Після зміни `.env` перезапустіть backend. `/api/delivery/status` показує, для яких перевізників налаштовано доступ до довідників.
 
 Це підключення довідників. Розрахунок тарифу, автоматичне створення ТТН і виклик кур’єра наразі не реалізовані. Адреса та вибраний спосіб отримання записуються в замовлення; доступність і вартість доставки підтверджує менеджер.
 
-Офіційні джерела: https://novaposhta.ua/for-business/cooperation/integration/ ; https://dev.ukrposhta.ua/uploads/Address-classifier-v3.20-11022026.pdf ; https://publicapi.meest.com/ .
+[Документація Нової пошти](https://novaposhta.ua/for-business/cooperation/integration/) і [Meest PublicAPI](https://publicapi.meest.com/).
 
 ## Статті про догляд
 

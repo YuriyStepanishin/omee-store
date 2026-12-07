@@ -157,6 +157,23 @@ test('shipping and payment can be recorded independently, including after receip
   await assert.rejects(() => adminOrders(delivered.pool).update(id, { ...payment, expectedUpdatedAt: 'stale' }), { status: 409 });
 });
 
+test('orders for the removed carrier can still be updated with their saved tracking number', async () => {
+  const db = stockDatabase('PROCESSING', false, {
+    delivery_method: 'ukrposhta:branch',
+    tracking_number: '20450000000000',
+  });
+  const payload = { ...update, expectedStatus: 'PROCESSING', status: 'PACKED' };
+  await adminOrders(db.pool).update(id, payload);
+  const saved = db.calls.find(call => call.sql.startsWith('UPDATE orders'));
+  assert.equal(saved.args[7], false);
+  await assert.rejects(
+    () => adminOrders(db.pool).update(id, {
+      ...payload, expectedStatus: 'PACKED', trackingNumber: '20450000000001',
+    }),
+    { status: 400 }
+  );
+});
+
 test('pickup has its own ready status and does not accept tracking numbers', async () => {
   const db = stockDatabase('PACKED', false, { delivery_method: 'pickup' });
   const packed = { ...update, expectedStatus: 'PACKED', status: 'READY_FOR_PICKUP' };

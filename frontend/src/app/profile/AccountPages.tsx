@@ -40,9 +40,9 @@ export function MyOrders() {
           <dl className={css.orderDetails}>
             <dt>Отримання</dt><dd>{deliveryLabel(order.deliveryMethod)} · {order.city}, {order.address}</dd>
             <dt>Оплата</dt><dd>{paymentMethodLabel(order.paymentMethod)} · {paymentStatusLabels[order.paymentStatus]}</dd>
-            {tracker && order.trackingNumber && <>
+            {order.trackingNumber && <>
               <dt>Номер відправлення</dt>
-              <dd><strong>{order.trackingNumber}</strong> <a href={tracker} target="_blank" rel="noopener noreferrer">Відстежити у перевізника ↗</a></dd>
+              <dd><strong>{order.trackingNumber}</strong>{tracker && <> <a href={tracker} target="_blank" rel="noopener noreferrer">Відстежити у перевізника ↗</a></>}</dd>
             </>}
             <dt>Номер замовлення</dt><dd>{order.id}</dd>
           </dl>

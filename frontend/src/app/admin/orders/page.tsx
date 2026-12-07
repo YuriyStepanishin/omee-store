@@ -303,7 +303,7 @@ export default function Orders() {
                       )}
                     </select>
                   </label>
-                  {trackable && (
+                  {trackable ? (
                     <label>
                       Номер відправлення (ТТН)
                       <input
@@ -314,6 +314,8 @@ export default function Orders() {
                         onChange={e => setTracking(e.target.value)}
                       />
                     </label>
+                  ) : selected.trackingNumber && (
+                    <p>Номер відправлення (ТТН) — {selected.trackingNumber}</p>
                   )}
                   <label>
                     Місто

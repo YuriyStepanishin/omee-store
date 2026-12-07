@@ -74,11 +74,11 @@ export default function DeliveryFields({
     staleTime: 300_000,
   });
   const points = useQuery({
-    queryKey: ['delivery-points', carrier, type, city?.id, city?.regionRef, pointQuery],
+    queryKey: ['delivery-points', carrier, type, city?.id, pointQuery],
     queryFn: async ({ signal }) =>
       (await http.get<DirectoryOption[]>('/delivery/points', {
         signal,
-        params: { carrier, type, cityRef: city?.id, regionRef: city?.regionRef, q: pointQuery },
+        params: { carrier, type, cityRef: city?.id, q: pointQuery },
       })).data,
     enabled: lookup && Boolean(city) && pointText === pointQuery,
     retry: false,
@@ -129,7 +129,6 @@ export default function DeliveryFields({
             onChange({
               ...form,
               deliveryCarrier: next,
-              deliveryType: next === 'ukrposhta' && type === 'locker' ? 'branch' : type,
               city: city ? city.label.split(',')[0] : form.city,
               address: '',
             });
@@ -145,9 +144,9 @@ export default function DeliveryFields({
             onSelectionChange({ ...selection, point: null });
             onChange({ ...form, deliveryType: event.target.value as DeliveryType, address: '' });
           }}>
-            {Object.entries(DELIVERY_TYPE_LABELS)
-              .filter(([key]) => carrier !== 'ukrposhta' || key !== 'locker')
-              .map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            {Object.entries(DELIVERY_TYPE_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>{label}</option>
+            ))}
           </select>
         </label>
       </div>

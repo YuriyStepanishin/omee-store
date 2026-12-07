@@ -7,7 +7,6 @@ import { DELIVERY_CARRIERS } from '@/constants/delivery';
 
 const carrierLogos = {
   nova_poshta: '/Nova_Poshta_logo.svg',
-  ukrposhta: '/Ukrposhta_logo.svg',
   meest: '/Meest_logo.svg',
 };
 
@@ -56,11 +55,7 @@ export default function DeliveryInfo({
                   unoptimized
                 />
               </div>
-              <p>
-                {carrier.id === 'ukrposhta'
-                  ? 'Відділення або кур’єр'
-                  : 'Відділення, поштомат або кур’єр'}
-              </p>
+              <p>Відділення, поштомат або кур’єр</p>
             </li>
           ))}
           <li

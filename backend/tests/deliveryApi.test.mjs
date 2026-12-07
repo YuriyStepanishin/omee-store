@@ -1,15 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDeliveryService} from '../src/services/delivery.js';
-import {validateDelivery} from '../src/validators/delivery.js';
 const ok=data=>({ok:true,json:async()=>data});
-test('lockers accepted for NP/Meest, not offered for Ukrposhta',()=>{
- for(const carrier of ['nova_poshta','meest'])assert.equal(validateDelivery({deliveryCarrier:carrier,deliveryType:'locker'}).method,carrier+':locker');
- assert.throws(()=>validateDelivery({deliveryCarrier:'ukrposhta',deliveryType:'locker'}),{status:400});
-});
 test('status reveals only configuration flags and missing credentials prevent upstream requests',async()=>{
  const service=createDeliveryService({env:{},fetcher:()=>{throw new Error('must not call');}});
- assert.deepEqual(service.status(),{nova_poshta:{configured:false},ukrposhta:{configured:false},meest:{configured:true}});
+ assert.deepEqual(service.status(),{nova_poshta:{configured:false},meest:{configured:true}});
  await assert.rejects(()=>service.lookup({carrier:'nova_poshta',kind:'cities',q:'Ки'}),{status:503});
 });
 test('NP maps cities and caches response without exposing key',async()=>{
@@ -39,14 +34,15 @@ test('Meest branch labels keep the address when the provider omits the display n
   {id: 'b', label: 'Відділення, вул. Проскурівська, 24'},
  ]);
 });
-test('Ukrposhta sends bearer server-side, handles singleton cities and filters closed offices',async()=>{
- const service=createDeliveryService({env:{UKRPOSHTA_BEARER:'secret'},fetcher:async(url,options)=>{assert.equal(options.headers.Authorization,'Bearer secret');assert.equal(new URL(url).hostname,'www.ukrposhta.ua');return ok({Entries:{Entry:url.includes('get_city_')?{CITY_ID:'1',REGION_ID:'2',CITY_UA:'Київ'}:[{ID:'3',POSTINDEX:'01001',PO_SHORT:'Київ 1',ADDRESS:'Хрещатик, 22',LOCK_CODE:'0',IS_SECURITY:'0'},{ID:'closed',LOCK_CODE:'1'},{ID:'restricted',LOCK_CODE:'0',IS_SECURITY:'1'}]}});}});
- assert.deepEqual(await service.lookup({carrier:'ukrposhta',kind:'cities',q:'Ки'}),[{id:'1',regionRef:'2',label:'Київ'}]);
- assert.deepEqual(await service.lookup({carrier:'ukrposhta',kind:'points',cityRef:'1',regionRef:'2'}),[{id:'3',label:'01001, Київ 1, Хрещатик, 22'}]);
+test('the removed carrier is rejected for city and branch lookups', async () => {
+ const service = createDeliveryService({ env: {}, fetcher: () => assert.fail('must not call') });
+ for (const kind of ['cities', 'points']) {
+  await assert.rejects(() => service.lookup({carrier: 'ukrposhta', kind, q: 'Ки', cityRef: '1'}), {status: 400});
+ }
 });
 test('invalid parameters never reach carrier API',async()=>{
  const service=createDeliveryService({env:{},fetcher:()=>{throw new Error('must not call');}});
- for(const query of [{carrier:'unknown',kind:'cities'},{carrier:'meest',kind:'points'},{carrier:'meest',kind:'cities',q:['city']},{carrier:'meest',kind:'cities',q:'x'.repeat(121)},{carrier:'ukrposhta',kind:'points',type:'locker'}])await assert.rejects(()=>service.lookup(query),{status:400});
+ for(const query of [{carrier:'unknown',kind:'cities'},{carrier:'meest',kind:'points'},{carrier:'meest',kind:'cities',q:['city']},{carrier:'meest',kind:'cities',q:'x'.repeat(121)}])await assert.rejects(()=>service.lookup(query),{status:400});
 });
 test('network errors and carrier failures are safe and never cached',async()=>{
  let calls=0;const service=createDeliveryService({env:{},fetcher:async()=>{calls++;throw new Error('private upstream details');}});

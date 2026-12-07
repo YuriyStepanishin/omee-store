@@ -1,11 +1,6 @@
 export const DELIVERY_CARRIERS = [
   { id: 'nova_poshta', name: 'Нова пошта', hint: 'Номер та адреса відділення' },
   {
-    id: 'ukrposhta',
-    name: 'Укрпошта',
-    hint: 'Поштовий індекс та адреса відділення',
-  },
-  {
     id: 'meest',
     name: 'Meest Express',
     hint: 'Номер або адреса відділення Meest',

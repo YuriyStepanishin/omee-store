@@ -4,7 +4,7 @@ const fail = (message, status = 409) =>
 const columns = `id,status,total,delivery_method AS "deliveryMethod",payment_method AS "paymentMethod",
   payment_status AS "paymentStatus",tracking_number AS "trackingNumber",comment,customer_name AS "customerName",
   customer_phone AS "customerPhone",customer_email AS "customerEmail",city,address,created_at AS "createdAt",updated_at::text AS "updatedAt"`;
-const trackableCarriers = new Set(['nova_poshta', 'ukrposhta', 'meest']);
+const trackableCarriers = new Set(['nova_poshta', 'meest']);
 const deletableStatuses = new Set(['NEW', 'PROCESSING', 'PACKED', 'CANCELED']);
 const statusFilter = `($1::text IS NULL OR status=$1 OR ($1='PROCESSING' AND status='PAID'))`;
 
@@ -78,7 +78,9 @@ export function adminOrders(pool) {
         const carrier = order.delivery_method?.split(':')[0];
         const trackable = trackableCarriers.has(carrier);
         const tracking = data.trackingNumber === undefined ? order.tracking_number : data.trackingNumber;
-        if (tracking && !trackable) throw fail('Номер відправлення доступний для доставки перевізником.', 400);
+        if (tracking && !trackable && tracking !== order.tracking_number) {
+          throw fail('Номер відправлення доступний для доставки перевізником.', 400);
+        }
         if (statusChanged && ((data.status === 'READY_FOR_PICKUP' && !pickup) || (data.status === 'SHIPPED' && pickup))) {
           throw fail('Цей статус не відповідає способу отримання.');
         }
