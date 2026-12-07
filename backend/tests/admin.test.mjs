@@ -306,6 +306,7 @@ test('every new admin operation rejects guests and customers; ADMIN reads DB and
       ['/admin/overview', 'GET'],
       ['/admin/customers', 'GET'],
       ['/admin/settings', 'GET'],
+      ['/admin/settings/altegio', 'GET'],
       ['/admin/orders', 'GET'],
       ['/admin/orders/' + id, 'GET'],
       ['/admin/orders/' + id, 'PUT'],
@@ -331,6 +332,9 @@ test('every new admin operation rejects guests and customers; ADMIN reads DB and
       role = 'CUSTOMER';
     }
     role = 'ADMIN';
+    const invalidAltegioId = await request(app, '/api/admin/settings/altegio?productId=abc', cookie);
+    assert.equal(invalidAltegioId.status, 400);
+    assert.equal(invalidAltegioId.cacheControl, 'no-store');
     const privateCatalog = await request(app, '/api/admin/catalog');
     assert.equal(privateCatalog.status, 401);
     assert.equal(privateCatalog.cacheControl, 'no-store');

@@ -12,6 +12,7 @@ import { adminOrders } from '../models/adminOrders.js';
 import { overviewSql } from '../models/adminOverview.js';
 import { adminArticles } from '../models/adminArticles.js';
 import { mailConfigured } from '../services/mail.js';
+import { altegioConfig, altegioId, checkAltegioConnection } from '../services/altegio.js';
 export function adminRoutes(config) {
   const router = Router();
   router.use(
@@ -41,8 +42,45 @@ export function adminRoutes(config) {
     const { rows } = await pool.query("SELECT u.id,u.name,u.email,u.phone,u.created_at,COALESCE(l.points,0)::integer AS loyalty_points FROM users u LEFT JOIN LATERAL (SELECT SUM(ROUND(o.total*0.05)) AS points FROM orders o WHERE o.user_id=u.id AND o.status='DELIVERED' AND o.payment_status='PAID') l ON true WHERE u.role='CUSTOMER' ORDER BY u.created_at DESC,u.id LIMIT 50 OFFSET $1", [(page-1)*50]);
     res.json({items:rows});
   });
-  router.get('/admin/settings', (req, res) => res.json({emailRecoveryConfigured:mailConfigured(config)}));
+  router.get('/admin/settings', (req, res) => res.json({
+    emailRecoveryConfigured: mailConfigured(config),
+    altegioConfigured: Boolean(altegioConfig()),
+  }));
+  router.get('/admin/settings/altegio', async (req, res) => {
+    const productId = altegioId(req.query.productId);
+    if (req.query.productId !== undefined && !productId)
+      return res.status(400).json({ message: 'Вкажіть числовий ID товару в Altegio.' });
+    res.json(await checkAltegioConnection(altegioConfig(), productId));
+  });
   const articles = () => adminArticles(getPool(config.databaseUrl));
+  router.post('/admin/settings/altegio/:id/sync', async (req, res) => {
+    const id = altegioId(req.params.id);
+    if (!id) return res.status(400).json({ message: 'Некоректний ID Altegio.' });
+    const pool = getPool(config.databaseUrl);
+    const { rows: [variant] } = await pool.query(
+      'SELECT source_product_id, stock FROM product_variants WHERE altegio_product_id=$1', [id]);
+    if (!variant) return res.status(409).json({ message: 'Спочатку збережіть цей ID у фасуванні OMEE.' });
+    const { product } = await checkAltegioConnection(altegioConfig(), id);
+    if (!Number.isSafeInteger(product.stock) || product.stock < 0 || product.stock > 1000000)
+      return res.status(409).json({ message: 'Altegio не повернув допустимий залишок у штуках.' });
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM products WHERE id=$1 FOR UPDATE', [variant.source_product_id]);
+      const updated = await client.query(`UPDATE product_variants SET stock=$1,updated_at=now()
+        WHERE source_product_id=$2 AND altegio_product_id=$3 AND stock=$4
+        AND NOT EXISTS (SELECT 1 FROM order_items i JOIN orders o ON o.id=i.order_id
+          WHERE i.product_id=$2 AND o.status NOT IN ('CANCELED','DELIVERED'))`,
+        [product.stock, variant.source_product_id, id, variant.stock]);
+      if (!updated.rowCount) throw Object.assign(new Error('Є відкрите замовлення або фасування змінилось. Перевірте залишок.'), {status:409});
+      await client.query('UPDATE products SET stock=$1 WHERE id=$2', [product.stock, variant.source_product_id]);
+      await client.query('COMMIT');
+      res.json({ id, stock: product.stock });
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally { client.release(); }
+  });
   router.get('/admin/orders', async (req, res) =>
     res.json(await orders().list(validate(orderListSchema, req.query)))
   );

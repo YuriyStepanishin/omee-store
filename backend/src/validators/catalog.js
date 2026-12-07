@@ -14,6 +14,7 @@ const oldPriceError = { message: 'Стара ціна не може бути н�
 const sizeUnits = ['ml', 'l', 'g', 'kg'];
 const productAudience = z.enum(['hair', 'body', 'other']);
 const variantSchema = z.object({
+  altegioProductId: z.string().regex(/^[1-9]\d{0,15}$/).refine(value => Number.isSafeInteger(Number(value))).nullable().optional(),
   id: z.string().uuid().optional(),
   volume: z.number().positive().max(1_000_000).nullable(),
   unit: z.enum(sizeUnits).nullable(),

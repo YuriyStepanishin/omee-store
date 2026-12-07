@@ -22,6 +22,7 @@ const editing: readonly Section[] = [
     paths: ['/admin/products', '/admin/categories', '/admin/brands'],
   },
   { href: '/admin/articles', icon: 'articles', label: 'Журнал сайту' },
+  { href: '/admin/settings', icon: 'settings', label: 'Altegio' },
 ];
 const sales: readonly Section[] = [
   { href: '/admin/customers', icon: 'customers', label: 'Клієнти' },

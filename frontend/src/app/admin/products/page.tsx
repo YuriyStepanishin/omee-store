@@ -198,6 +198,7 @@ export default function Products() {
       const { characteristics: ignored, ...input } = form;
       const variants = form.variants.map((row, index) => ({
         id: row.id,
+        altegioProductId: row.altegioProductId.trim() || null,
         volume: row.volume === '' ? null : Number(row.volume),
         unit: row.unit || null,
         price: Number(row.price),

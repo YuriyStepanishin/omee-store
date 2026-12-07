@@ -23,7 +23,7 @@ export function catalogRepository(pool){
       params.push('%' + query.q.replace(/[\\%_]/g, '\\$&') + '%');
       const search = '$' + params.length;
       where.push(`(p.name ILIKE ${search} OR p.sku ILIKE ${search} OR EXISTS (
-        SELECT 1 FROM product_variants v WHERE v.product_id=p.id AND v.sku ILIKE ${search}
+        SELECT 1 FROM product_variants v WHERE v.product_id=p.id AND (v.sku ILIKE ${search} OR v.altegio_product_id::text ILIKE ${search})
       ))`);
     }
     if (query.category) {

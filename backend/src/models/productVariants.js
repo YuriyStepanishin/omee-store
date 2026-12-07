@@ -8,7 +8,7 @@ export const canonicalProduct = `NOT EXISTS (
 
 export function variantJson() {
   return `COALESCE((SELECT json_agg(json_build_object(
-    'id',v.id,'sourceProductId',v.source_product_id,'volume',v.volume_value,'unit',v.volume_unit,
+    'id',v.id,'sourceProductId',v.source_product_id,'altegioProductId',v.altegio_product_id::text,'volume',v.volume_value,'unit',v.volume_unit,
     'price',v.price,'oldPrice',v.old_price,'stock',v.stock,'sku',v.sku,'isActive',v.is_active
   ) ORDER BY v.volume_value NULLS LAST,v.id) FROM product_variants v
     WHERE v.product_id=p.id),'[]'::json)`;
@@ -48,5 +48,13 @@ export async function saveProductVariants(client, productId, product, primary, e
       price=EXCLUDED.price,old_price=EXCLUDED.old_price,stock=EXCLUDED.stock,sku=EXCLUDED.sku,
       is_active=EXCLUDED.is_active,updated_at=now()`,
     [productId, sourceId, variant.volume, variant.unit, variant.price, variant.oldPrice, variant.stock, variant.sku, variant.isActive]);
+    if (variant.altegioProductId !== undefined) {
+      try {
+        await client.query('UPDATE product_variants SET altegio_product_id=$1 WHERE source_product_id=$2 AND altegio_product_id IS DISTINCT FROM $1::bigint', [variant.altegioProductId, sourceId]);
+      } catch (error) {
+        if (error.code === '23505') throw Object.assign(new Error('Цей ID Altegio вже прив’язаний до іншого фасування.'), { status: 409 });
+        throw error;
+      }
+    }
   }
 }
