@@ -750,3 +750,7 @@
 .journal-title-link:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
+
+@media (min-width: 1200px) {
+  .container { width: min(96%, 1920px); }
+}
