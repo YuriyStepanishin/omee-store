@@ -14,6 +14,7 @@ const oldPriceError = { message: 'Стара ціна не може бути н�
 const sizeUnits = ['ml', 'l', 'g', 'kg'];
 const productAudience = z.enum(['hair', 'body', 'other']);
 const variantSchema = z.object({
+  images: z.array(image).max(64).optional(),
   altegioProductId: z.string().regex(/^[1-9]\d{0,15}$/).refine(value => Number.isSafeInteger(Number(value))).nullable().optional(),
   id: z.string().uuid().optional(),
   volume: z.number().positive().max(1_000_000).nullable(),
@@ -39,7 +40,9 @@ export const productSchema = z.object({
   description: z.string().max(12000).default(''),
   ...variantFields,
   isActive: z.boolean().default(false),
-  images: z.array(image).max(8).default([]),
+  coverImage: image.nullable().optional(),
+  sharedImages: z.array(image).max(64).optional(),
+  images: z.array(image).max(64).default([]),
   characteristics: z.record(z.string().max(80), z.string().max(500)).default({}),
   badges: z.array(productBadgeSchema).max(4).default([]),
   variants: z.array(variantSchema).min(1).max(40).optional(),

@@ -16,9 +16,16 @@ export function availableVariants(product: Product) {
   });
 }
 
+export function initialPackaging(product: Product, variants: ProductVariant[]) {
+  return variants.find(v => product.coverImage && v.images?.includes(product.coverImage))
+    ?? variants.find(v => v.price > 0 && v.stock > 0) ?? variants[0];
+}
+
 export function withPackaging(product: Product, variant?: ProductVariant): Product {
+  const images = variant?.images && [...new Set([...variant.images, ...(product.sharedImages ?? []), ...(product.coverImage && !product.variants?.some(v => v.images?.includes(product.coverImage!)) ? [product.coverImage] : [])])];
   return variant ? {
     ...product,
+    ...(images && { image: images[0] ?? '', images }),
     price: variant.price,
     oldPrice: variant.oldPrice,
     stock: variant.stock,

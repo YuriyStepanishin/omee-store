@@ -2,7 +2,7 @@ import type {DeliveryCarrier,DeliveryType} from '@/constants/delivery';
 export type ReviewSummary = { average: number | null; count: number };
 export type ProductCategory = string;
 export interface ProductBadge { label: string; background: string; color: string; }
-export interface ProductVariant { id:string; sourceProductId:string; altegioProductId?:string|null; volume:number|null; unit:string|null; price:number; oldPrice:number|null; stock:number; sku:string; isActive:boolean; }
+export interface ProductVariant { images?:string[]; id:string; sourceProductId:string; altegioProductId?:string|null; volume:number|null; unit:string|null; price:number; oldPrice:number|null; stock:number; sku:string; isActive:boolean; }
 export interface Product {
     variants?: ProductVariant[];
     id: string;
@@ -24,6 +24,8 @@ export interface Product {
     badges?: ProductBadge[];
     description: string;
     image: string;
+    coverImage?: string | null;
+  sharedImages?: string[];
     images?: string[];
     isPublished?: boolean;
     reviewSummary?: ReviewSummary;

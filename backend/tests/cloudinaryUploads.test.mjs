@@ -165,3 +165,16 @@ test('rejects legacy Cloudinary URLs that do not resolve to an owned asset',asyn
     {status:400}
   );
 });
+
+test('verifies fixed-folder assets when Cloudinary returns only the folder-prefixed public ID',async()=>{
+  const timestamp=Math.floor(Date.now()/1000);
+  const publicId=signedId('image',timestamp);
+  const path='omee/images/'+publicId;
+  const secureUrl='https://res.cloudinary.com/demo-cloud/image/upload/v'+timestamp+'/'+path+'.jpg';
+  const asset={public_id:path,resource_type:'image',format:'jpg',bytes:2048,
+    created_at:new Date(timestamp*1000).toISOString(),secure_url:secureUrl};
+  const client={api:{resource:async()=>asset}};
+  await verifyUploadedAsset({kind:'image',publicId,secureUrl},env,client);
+  asset.public_id=publicId;
+  await assert.rejects(verifyUploadedAsset({kind:'image',publicId,secureUrl},env,client),{status:400});
+});

@@ -21,6 +21,8 @@ export interface ProductInput {
   stock: number;
   sku: string;
   isActive: boolean;
+  coverImage?: string | null;
+  sharedImages?: string[];
   images: string[];
   characteristics: Record<string, string>;
   badges: ProductBadge[];
@@ -72,4 +74,4 @@ export const deleteProduct = (id: string) =>
 export const getBrands = async () => (await http.get<Category[]>('/admin/brands')).data;
 export const saveBrand = (data: Omit<Category, 'id'>, id?: string) => id ? http.put('/admin/brands/' + id, data) : http.post('/admin/brands', data);
 export const archiveBrand = (id: string) => http.delete('/admin/brands/' + id);
-export const setProductPublication=(id:string,isActive:boolean)=>http.patch('/admin/products/'+id+'/publication',{isActive});
+export const setProductPublication=(id:string,isActive:boolean,variantId:string)=>http.patch<{isActive:boolean;activeIds:string[]}>('/admin/products/'+id+'/publication',{isActive,variantId});

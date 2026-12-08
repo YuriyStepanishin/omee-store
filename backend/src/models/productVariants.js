@@ -9,6 +9,7 @@ export const canonicalProduct = `NOT EXISTS (
 export function variantJson() {
   return `COALESCE((SELECT json_agg(json_build_object(
     'id',v.id,'sourceProductId',v.source_product_id,'altegioProductId',v.altegio_product_id::text,'volume',v.volume_value,'unit',v.volume_unit,
+    'images',ARRAY(SELECT i.image_url FROM product_images i WHERE i.product_id=v.source_product_id ORDER BY i.sort_order,i.id),
     'price',v.price,'oldPrice',v.old_price,'stock',v.stock,'sku',v.sku,'isActive',v.is_active
   ) ORDER BY v.volume_value NULLS LAST,v.id) FROM product_variants v
     WHERE v.product_id=p.id),'[]'::json)`;
@@ -48,6 +49,9 @@ export async function saveProductVariants(client, productId, product, primary, e
       price=EXCLUDED.price,old_price=EXCLUDED.old_price,stock=EXCLUDED.stock,sku=EXCLUDED.sku,
       is_active=EXCLUDED.is_active,updated_at=now()`,
     [productId, sourceId, variant.volume, variant.unit, variant.price, variant.oldPrice, variant.stock, variant.sku, variant.isActive]);
+    if (sourceId !== productId && variant.images !== undefined) {
+      await replaceProductImages(client, sourceId, variant.images);
+    }
     if (variant.altegioProductId !== undefined) {
       try {
         await client.query('UPDATE product_variants SET altegio_product_id=$1 WHERE source_product_id=$2 AND altegio_product_id IS DISTINCT FROM $1::bigint', [variant.altegioProductId, sourceId]);
@@ -56,5 +60,12 @@ export async function saveProductVariants(client, productId, product, primary, e
         throw error;
       }
     }
+  }
+}
+
+export async function replaceProductImages(client, productId, images) {
+  await client.query('DELETE FROM product_images WHERE product_id=$1', [productId]);
+  for (const [index, url] of images.entries()) {
+    await client.query('INSERT INTO product_images(product_id,image_url,sort_order) VALUES($1,$2,$3)', [productId, url, index]);
   }
 }

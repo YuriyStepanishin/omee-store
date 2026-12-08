@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { http } from '@/services/http';
 import type { ProductVariant } from '@/types/store';
@@ -11,6 +11,7 @@ export const units = [
 type Unit = (typeof units)[number][0];
 
 export type VariantForm = {
+  images: string[];
   key: string;
   altegioProductId: string;
   id?: string;
@@ -26,6 +27,7 @@ export type VariantForm = {
 export function variantForm(key: string, variant?: ProductVariant): VariantForm {
   return {
     key,
+    images: variant?.images ?? [],
     altegioProductId: variant?.altegioProductId ?? '',
     id: variant?.id,
     volume: variant?.volume?.toString() ?? '',
@@ -44,35 +46,43 @@ type VariantFieldsProps = {
   onChange: (variants: VariantForm[]) => void;
 };
 
-function AltegioStock({ id, apply }: { id: string; apply: (value: number) => void }) {
-  const sync = useMutation({
-    mutationFn: async () => {
-      const { data } = await http.get<{ product: { id: string; title: string; stock: number | null } }>('/admin/settings/altegio', { params: { productId: id } });
-      const product = data.product;
-      if (product.id !== id || product.stock === null || !Number.isSafeInteger(product.stock) || product.stock < 0 || product.stock > 1000000)
-        throw Error('Для цього ID немає залишку, придатного для продажу в штуках.');
-      return { title: product.title, stock: product.stock };
-    },
-  });
-  return <div>
-    <button type="button" className={css.button} disabled={sync.isPending} onClick={() => sync.mutate()}>
-      {sync.isPending ? 'Перевіряємо…' : 'Отримати залишок з Altegio'}
+async function fetchStock(id: string) {
+  const { data } = await http.get<{ product: { id: string; stock: number | null } }>('/admin/settings/altegio', { params: { productId: id, stockOnly: 1 } });
+  const stock = data.product?.stock;
+  if (data.product?.id !== id || typeof stock !== 'number' || !Number.isSafeInteger(stock) || stock < 0 || stock > 1000000)
+    throw Error('Altegio не повернув залишок у штуках.');
+  return stock;
+}
+
+function StockButton({id, disabled, apply}: {id: string; disabled: boolean; apply: (stock: number) => void}) {
+  const sync = useMutation({mutationFn: () => fetchStock(id)});
+  return <div className={css.stockSync}>
+    <button type="button" className={css.button} disabled={disabled || sync.isPending || !/^[1-9]\d*$/.test(id)}
+      onClick={() => sync.mutate(undefined, {onSuccess: apply})}>
+      {sync.isPending ? 'Отримуємо…' : '↻ Синхронізувати залишок'}
     </button>
-    {sync.error && <p role="alert">{sync.error.message}</p>}
-    {sync.data && <p>{sync.data.title} · {sync.data.stock} шт.{' '}
-      <button type="button" className={css.button} onClick={() => sync.data && apply(sync.data.stock)}>Підставити залишок</button>
-    </p>}
+    {sync.error && <small role="alert">{sync.error.message}</small>}
+    {sync.isSuccess && <small role="status">Отримано {sync.data} шт.</small>}
   </div>;
 }
 
-export default function VariantFields({ variants, editing, onChange }: VariantFieldsProps) {
+export default function VariantFields({ variants, onChange, onStock, busy }: VariantFieldsProps & {
+  onStock: (key: string, id: string, stock: number) => void;
+  busy: boolean;
+}) {
   const heading = useId();
+  const catalogList = useId();
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const catalog = useQuery({
     queryKey: ['admin', 'altegio', 'catalog'],
-    enabled: false,
-    queryFn: async () => (await http.get<{ products: { id: string; title: string }[] }>('/admin/settings/altegio')).data.products,
+    enabled: focusedKey !== null,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const { data } = await http.get<{ products: { id: string; title: string }[] }>('/admin/settings/altegio', { signal, timeout: 60000 });
+      return data.products;
+    },
   });
-  const catalogList = useId();
   function update(index: number, values: Partial<VariantForm>) {
     onChange(variants.map((row, i) => i === index ? { ...row, ...values } : row));
   }
@@ -80,23 +90,10 @@ export default function VariantFields({ variants, editing, onChange }: VariantFi
   return (
     <section className={css.variantList} aria-labelledby={heading}>
       <h3 id={heading}>Фасування товару</h3>
-      <button type="button" className={css.button} disabled={catalog.isFetching} onClick={() => catalog.refetch()}>
-        {catalog.isFetching ? 'Завантажуємо…' : 'Завантажити товари Altegio'}
-      </button>
-      {catalog.isError && <p role="alert">{catalog.error.message}</p>}
-      <datalist id={catalogList}>{catalog.data?.map(item =>
-        <option key={item.id} value={item.id}>{item.title}</option>
-      )}</datalist>
-      <p className={css.muted}>Додайте об’єм або вагу та ціну для кожного фасування. Ціну можна заповнити пізніше.</p>
+      <datalist id={catalogList}>{catalog.data?.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</datalist>
       {variants.map((variant, index) => (
         <fieldset className={css.variantEditor} key={variant.key}>
-          <legend>{index === 0 ? 'Основне фасування' : `Фасування ${index + 1}`}</legend>
-          <label>ID товару в Altegio
-            <input list={catalogList} pattern="[1-9][0-9]*" maxLength={16} value={variant.altegioProductId}
-              onChange={e => update(index, { altegioProductId: e.target.value.trim() })} />
-          </label>
-          {/^[1-9]\d*$/.test(variant.altegioProductId) && <AltegioStock key={variant.altegioProductId}
-            id={variant.altegioProductId} apply={stock => update(index, { stock: String(stock) })} />}
+          <legend>{variant.volume ? variant.volume + ' ' + (units.find(([key]) => key === variant.unit)?.[1] ?? '') : `Фасування ${index + 1}`}</legend>
           <label>Об’єм або вага
             <input type="number" min="0.001" max="1000000" step="any"
               required={Boolean(variant.unit) || (variants.length > 1 && variant.isActive)}
@@ -117,12 +114,18 @@ export default function VariantFields({ variants, editing, onChange }: VariantFi
             <input type="number" min="0" max="1000000" step="1"
               value={variant.stock} onChange={e => update(index, { stock: e.target.value })} />
           </label>
-          {editing && (
-            <label className={css.check}>
-              <input type="checkbox" checked={variant.isActive} onChange={e => update(index, { isActive: e.target.checked })} />
-              Показувати фасування
-            </label>
-          )}
+          <StockButton key={variant.altegioProductId} id={variant.altegioProductId.trim()}
+            disabled={busy || variants.some(v => v.key !== variant.key && v.altegioProductId.trim() === variant.altegioProductId.trim())}
+            apply={stock => onStock(variant.key, variant.altegioProductId.trim(), stock)} />
+          <div className={css.packCrm}>
+          <label>ID товару в Altegio
+            <input list={catalogList} pattern="[1-9][0-9]{0,15}" placeholder="Назва або ID товару"
+              onFocus={() => setFocusedKey(variant.key)} onBlur={() => setFocusedKey(null)} value={variant.altegioProductId}
+              onChange={e => update(index, { altegioProductId: e.target.value.trimStart() })} />
+          </label>
+          {focusedKey === variant.key && catalog.isFetching && <small role="status">Завантажуємо каталог…</small>}
+          {focusedKey === variant.key && catalog.isError && <small role="alert">Каталог недоступний. Можна ввести ID вручну.</small>}
+          </div>
           {index > 0 && !variant.id && (
             <button type="button" className={css.button} onClick={() => onChange(variants.filter((_, i) => i !== index))}>Прибрати</button>
           )}

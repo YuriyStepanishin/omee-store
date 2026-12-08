@@ -254,6 +254,7 @@ export default function App() {
   }, [catalogPage, desktop, desktopCatalog.data, desktopCatalog.isPlaceholderData]);
   const [busy, setBusy] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [initialVariantId, setInitialVariantId] = useState<string>();
   const [startWithReviews, setStartWithReviews] = useState(false);
   const {
     data: fullProduct,
@@ -518,7 +519,8 @@ export default function App() {
                     busy={busy}
                     added={lastAdded === p.id}
                     onAdd={sourceProductId => addProduct(p, sourceProductId)}
-                    onOpen={section => {
+                    onOpen={(section, variantId) => {
+                      setInitialVariantId(variantId);
                       setStartWithReviews(section === 'reviews');
                       setSelectedProduct(p);
                     }}
@@ -709,6 +711,7 @@ export default function App() {
         !productError && (
           <ProductModal
             key={selectedProduct.id}
+            initialVariantId={initialVariantId}
             startWithReviews={startWithReviews}
             product={
               fullProduct?.id === selectedProduct.id

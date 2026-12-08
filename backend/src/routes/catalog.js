@@ -8,6 +8,11 @@ import {catalogRepository} from '../models/catalogAdmin.js';
 import {categorySchema,productSchema,productEditSchema,audienceSchema,listSchema,adminProductListSchema,validate,validateId} from '../validators/catalog.js';
 import {uploadImage,uploadVideo} from '../services/upload.js';
 import {createUploadSignature,verifyUploadedAsset,verifyUploadedUrls} from '../services/cloudinaryUploads.js';
+function galleryUrls(product) {
+ return [...new Set([...(product.coverImage ? [product.coverImage] : []), ...(product.images ?? []), ...(product.sharedImages ?? []),
+  ...(product.variants ?? []).flatMap(variant => variant.images ?? [])])];
+}
+
 export function catalogRoutes(config){const router=Router();
  router.use(['/categories','/products','/admin/categories','/admin/brands','/admin/products','/admin/uploads','/upload'],(req,res,next)=>{if(config.mode!=='postgres')return res.status(503).json({message:'Керування каталогом потребує PostgreSQL.'});next();});
 
@@ -36,16 +41,16 @@ export function catalogRoutes(config){const router=Router();
  router.put('/categories/:id',admin,async(req,res)=>{const data=validate(categorySchema,req.body);if(data.image)await verifyUploadedUrls([data.image],'image');res.json(await repo().saveCategory(data,validateId(req.params.id)));});
  router.delete('/categories/:id',admin,async(req,res)=>{await repo().archiveCategory(validateId(req.params.id));res.status(204).end();});
  router.post('/admin/products/classify',admin,async(req,res)=>res.json(await prepareCatalog(getPool(config.databaseUrl))));
- router.post('/products',admin,async(req,res)=>{const data=validate(productSchema,req.body);await verifyUploadedUrls(data.images,'image');res.status(201).json(await repo().saveProduct(data));});
+ router.post('/products',admin,async(req,res)=>{const data=validate(productSchema,req.body);await verifyUploadedUrls(galleryUrls(data),'image');res.status(201).json(await repo().saveProduct(data));});
  router.put('/products/:id/line',admin,async(req,res)=>{const {audience}=validate(audienceSchema,req.body);res.json(await repo().saveAudience(validateId(req.params.id),audience));});
  router.put('/products/:id',admin,async(req,res)=>{
   const id=validateId(req.params.id);
   const data=validate(productEditSchema,req.body);
   const catalog=repo();
   const existing=await catalog.product(id,true);
-  const existingImages=new Set(existing.images);
-  const newImages=data.images.filter(url=>!existingImages.has(url));
-  if(data.images.length>8&&(newImages.length||data.images.length>existing.images.length)){
+  const existingImages=new Set(galleryUrls(existing));
+  const newImages=galleryUrls(data).filter(url=>!existingImages.has(url));
+  if(!data.variants?.some(variant=>variant.images !== undefined)&&data.images.length>8&&(newImages.length||data.images.length>existing.images.length)){
    return res.status(400).json({message:'Щоб додати фото, залиште не більше 8 зображень.'});
   }
   for(const [name,value] of Object.entries(data.characteristics)){
@@ -56,7 +61,12 @@ export function catalogRoutes(config){const router=Router();
   await verifyUploadedUrls(newImages,'image');
   res.json(await catalog.saveProduct(data,id));
  });
- router.patch('/admin/products/:id/publication',admin,async(req,res)=>{if(typeof req.body?.isActive!=='boolean')return res.status(400).json({message:'isActive має бути boolean.'});res.json(await repo().setPublication(validateId(req.params.id),req.body.isActive));});
+ router.patch('/admin/products/:id/publication',admin,async(req,res)=>{if(typeof req.body?.isActive!=='boolean')return res.status(400).json({message:'isActive має бути boolean.'});const id=validateId(req.params.id);
+  if(req.body.variantId !== undefined){
+   const variantId=req.body.variantId === 'all' ? null : validateId(req.body.variantId);
+   return res.json(await repo().setVariantPublication(id,req.body.isActive,variantId));
+  }
+  res.json(await repo().setPublication(id,req.body.isActive));});
  router.delete('/admin/products/:id',admin,async(req,res)=>{await repo().deleteProduct(validateId(req.params.id));res.status(204).end();});
  router.delete('/products/:id',admin,async(req,res)=>{await repo().archiveProduct(validateId(req.params.id));res.status(204).end();});
  router.post('/upload',admin,uploadSlot,multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1,fields:0,parts:1}}).single('image'),async(req,res)=>res.status(201).json(await uploadImage(req.file)));

@@ -4,7 +4,7 @@ import {productReviewSummary} from './reviews.js';
 export async function loadCatalog(pool,{includeDrafts=false,productId=null,productIds=null}={}) {
  const result=await pool.query(
   `SELECT p.id,p.name AS title,p.sku,c.name AS category,p.price,p.old_price AS "oldPrice",p.stock,p.description,p.badges,b.name AS "brandName",
-  ${variantJson()} AS variants,${productReviewSummary},
+  p.characteristics->>'sourceCoverImage' AS "coverImage",p.characteristics->'sourceSharedImages' AS "sharedImages",${variantJson()} AS variants,${productReviewSummary},
   (COALESCE(p.characteristics,'{}'::jsonb)-'sourceData') || jsonb_build_object('sourceData',
     (SELECT COALESCE(jsonb_object_agg(key,value),'{}'::jsonb)
      FROM jsonb_each(CASE WHEN jsonb_typeof(p.characteristics->'sourceData')='object' THEN p.characteristics->'sourceData' ELSE '{}'::jsonb END)
@@ -14,7 +14,7 @@ export async function loadCatalog(pool,{includeDrafts=false,productId=null,produ
   COALESCE((SELECT json_agg(image_url ORDER BY (image_url LIKE 'https://res.cloudinary.com/%') DESC,sort_order,id)
    FROM product_images WHERE product_id=p.id),'[]'::json) AS images
   FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id WHERE ${includeDrafts?'TRUE':'p.is_active AND c.is_active'} AND ${canonicalProduct} AND ($1::uuid IS NULL OR p.id=$1::uuid) AND ($2::uuid[] IS NULL OR p.id=ANY($2::uuid[])) ORDER BY p.created_at DESC,p.id`,[productId,productIds]);
- return result.rows.map(row=>({...row,...catalogDetails(row),image:row.images[0]||'',price:Number(row.price),oldPrice:row.oldPrice===null?null:Number(row.oldPrice)}));
+ return result.rows.map(row=>({...row,...catalogDetails(row),image:row.coverImage||row.images[0]||row.sharedImages?.[0]||'',price:Number(row.price),oldPrice:row.oldPrice===null?null:Number(row.oldPrice)}));
 }
 
 export async function loadCartProducts(pool, ids) {
@@ -57,11 +57,11 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
  (COALESCE(p.characteristics,'{}'::jsonb)-'sourceData') || jsonb_build_object('sourceData',
  (SELECT COALESCE(jsonb_object_agg(key,value),'{}'::jsonb) FROM jsonb_each(CASE WHEN jsonb_typeof(p.characteristics->'sourceData')='object' THEN p.characteristics->'sourceData' ELSE '{}'::jsonb END)
  WHERE key IN ('brand','category','group','subcategory','characteristics','productDescription','description','formulaFeatures','usage','recommendation','activeIngredients','inciIngredients'))) AS characteristics,
- true AS "isPublished",
+ p.characteristics->>'sourceCoverImage' AS "coverImage",p.characteristics->'sourceSharedImages' AS "sharedImages",true AS "isPublished",
  COALESCE((SELECT json_agg(image_url ORDER BY (image_url LIKE 'https://res.cloudinary.com/%') DESC,sort_order,id) FROM (SELECT image_url,sort_order,id FROM product_images WHERE product_id=p.id ORDER BY (image_url LIKE 'https://res.cloudinary.com/%') DESC,sort_order,id LIMIT 1) cover),'[]'::json) AS images
  FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id
  WHERE ${where} ORDER BY ${order} LIMIT $5 OFFSET $6`,[q,selectedBrand,selectedCategory,selectedLine,safeLimit,(safePage-1)*safeLimit]);
- return {products:result.rows.map(row=>{const product={...row,...catalogDetails(row),image:row.images[0]||'',price:Number(row.price),oldPrice:row.oldPrice===null?null:Number(row.oldPrice)};return {...product,images:[product.image],characteristics:{},details:[]};}),page:safePage,limit:safeLimit,total,pages:Math.ceil(total/safeLimit)};
+ return {products:result.rows.map(row=>{const product={...row,...catalogDetails(row),image:row.coverImage||row.images[0]||row.sharedImages?.[0]||'',price:Number(row.price),oldPrice:row.oldPrice===null?null:Number(row.oldPrice)};return {...product,images:[product.image],characteristics:{},details:[]};}),page:safePage,limit:safeLimit,total,pages:Math.ceil(total/safeLimit)};
 }
 
 // Filter options are computed across all published canonical products, not the current page.

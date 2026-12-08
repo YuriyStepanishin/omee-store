@@ -50,7 +50,7 @@ export function adminRoutes(config) {
     const productId = altegioId(req.query.productId);
     if (req.query.productId !== undefined && !productId)
       return res.status(400).json({ message: 'Вкажіть числовий ID товару в Altegio.' });
-    res.json(await checkAltegioConnection(altegioConfig(), productId));
+    res.json(await checkAltegioConnection(altegioConfig(), productId, fetch, req.query.stockOnly === '1'));
   });
   const articles = () => adminArticles(getPool(config.databaseUrl));
   router.post('/admin/settings/altegio/:id/sync', async (req, res) => {
@@ -60,7 +60,7 @@ export function adminRoutes(config) {
     const { rows: [variant] } = await pool.query(
       'SELECT source_product_id, stock FROM product_variants WHERE altegio_product_id=$1', [id]);
     if (!variant) return res.status(409).json({ message: 'Спочатку збережіть цей ID у фасуванні OMEE.' });
-    const { product } = await checkAltegioConnection(altegioConfig(), id);
+    const { product } = await checkAltegioConnection(altegioConfig(), id, fetch, true);
     if (!Number.isSafeInteger(product.stock) || product.stock < 0 || product.stock > 1000000)
       return res.status(409).json({ message: 'Altegio не повернув допустимий залишок у штуках.' });
     const client = await pool.connect();

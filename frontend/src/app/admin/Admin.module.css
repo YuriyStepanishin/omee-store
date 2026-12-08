@@ -588,3 +588,104 @@ html:has(.editDialog[open]) {
 .editDialog .form :is(input, select, textarea) {
   font-size: 16px;
 }
+
+.packGallery,
+.packCrm {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.packGallery {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
+  container-type: inline-size;
+}
+.packGalleryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.form label.packUpload {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  cursor: pointer;
+}
+.packUpload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.packUpload:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.packUpload:has(input:disabled) { opacity: .55; }
+.packPhotos {
+  display: grid;
+  gap: 8px;
+}
+.packPhoto {
+  display: grid;
+  grid-template-columns: minmax(64px, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+.packPhoto img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 8px;
+  background: white;
+}
+.packActions {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+.packActions strong { font-size: .86rem; }
+.packActions button {
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  font: inherit;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.packActions button:hover { text-decoration: underline; }
+.editDialog .packActions select { min-height: 36px; padding: 4px 6px; font-size: .88rem; }
+.packCrm { display: grid; gap: 8px; }
+@container (max-width: 260px) {
+  .packPhoto { grid-template-columns: 1fr; }
+  .packPhoto img { width: 84px; }
+}
+
+.productPhotosGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 105px), 1fr));
+  gap: 10px;
+}
+.productPhotoTile { min-width: 0; display: grid; gap: 5px; }
+.productPhotoTile img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: white;
+  border-radius: 8px;
+}
+.editDialog .productPhotoTile select { font-size: .85rem; min-height: 36px; padding: 4px; }
+.stockSync { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -22,7 +22,7 @@ export function altegioConfig(env = process.env) {
   return { partnerToken, userToken, locationId, storageId };
 }
 
-export async function checkAltegioConnection(config, productId = null, request = fetch) {
+export async function checkAltegioConnection(config, productId = null, request = fetch, stockOnly = false) {
   if (!config) throw error(503, 'Налаштуйте доступ до Altegio на сервері.');
 
   async function read(path, version = 1) {
@@ -71,8 +71,8 @@ export async function checkAltegioConnection(config, productId = null, request =
     }
   }
   const [products, storages] = await Promise.all([
-    listProducts(),
-    read(`/storages/${locationId}`),
+    stockOnly && productId ? [] : listProducts(),
+    stockOnly && storageId ? [{ id: storageId, title: storageId }] : read(`/storages/${locationId}`),
   ]);
   const warehouses = storages.map(storage => ({ id: altegioId(storage?.id), title: storage?.title }));
   if (warehouses.some(({ id, title }) => !id || typeof title !== 'string'))
@@ -85,7 +85,7 @@ export async function checkAltegioConnection(config, productId = null, request =
   if (!warehouse)
     throw error(409, 'Для перевірки залишку вкажіть ID потрібного складу в ALTEGIO_STORAGE_ID.');
 
-  const product = result.products.find(item => item.id === productId);
+  const product = stockOnly ? { id: productId, title: productId } : result.products.find(item => item.id === productId);
   if (!product) throw error(404, 'Товар із таким ID відсутній у каталозі цієї філії Altegio.');
 
   const amounts = await read(`/locations/${locationId}/products/${productId}/storage_amounts`, 2);

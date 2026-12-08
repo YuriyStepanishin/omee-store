@@ -88,11 +88,13 @@ export async function verifyUploadedAsset(input,env=process.env,client){
  }
  const createdAt=Date.parse(asset?.created_at||'');
  const assetPublicId=typeof asset?.public_id==='string'?asset.public_id.split('/').at(-1):'';
- const assetFolder=asset?.asset_folder||asset?.folder;
+ // Fixed-folder accounts can return only the complete public ID.
+ const assetFolder=asset?.asset_folder ?? asset?.folder ??
+  (asset?.public_id === config.folder+'/'+publicId ? config.folder : undefined);
  const format=String(asset?.format||'').toLowerCase();
- if(!asset||
-  assetPublicId!==publicId||
-  assetFolder!==config.folder||
+ if(!asset)throw Object.assign(new Error('Cloudinary не знайшов завантажений файл.'),{status:400});
+ if(assetFolder!==config.folder)throw Object.assign(new Error('Файл збережено поза очікуваною папкою Cloudinary: '+config.folder+'.'),{status:400});
+ if(assetPublicId!==publicId||
   asset.resource_type!==config.resourceType||
   !config.formats.includes(format)||
   !Number.isSafeInteger(asset.bytes)||asset.bytes<1||asset.bytes>config.maxBytes||

@@ -25,6 +25,7 @@ import {
 import css from '../Admin.module.css';
 import EditPanel from '../EditPanel';
 import VariantFields, {
+  units,
   VariantExtraFields,
   variantForm,
 } from './VariantFields';
@@ -43,6 +44,7 @@ const defaults = {
   description: '',
   variants: [variantForm('primary')],
   isActive: false,
+  coverImage: null as string | null,
   images: [] as string[],
   badges: [] as ProductBadge[],
   characteristics: [] as Array<{ name: string; value: string }>,
@@ -109,6 +111,7 @@ export default function Products() {
   const error = desktop ? paged.error : more.error;
   const [form, setForm] = useState(defaults);
   const [id, setId] = useState<string>();
+  const [publicationMode, setPublicationMode] = useState<'publish' | 'hide' | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -124,6 +127,7 @@ export default function Products() {
   function edit(product: AdminProduct) {
     setMessage('');
     setSaveError('');
+    setPublicationMode(null);
     setId(product.id);
     setForm({
       categoryId:
@@ -150,19 +154,11 @@ export default function Products() {
                 Number(b.sourceProductId === product.id) -
                 Number(a.sourceProductId === product.id)
             )
-            .map(v =>
-              variantForm(v.id, {
-                ...v,
-                isActive:
-                  v.isActive ||
-                  (!product.isActive &&
-                    !product.variants?.some(row => row.isActive) &&
-                    (v.volume !== null || v.sourceProductId === product.id)),
-              })
-            )
+            .map(v => variantForm(v.id, v))
         : [
             {
               ...variantForm('primary'),
+              images: product.images,
               price: String(product.price),
               oldPrice: product.oldPrice?.toString() ?? '',
               stock: String(product.stock),
@@ -170,7 +166,8 @@ export default function Products() {
             },
           ],
       isActive: product.isActive,
-      images: product.images,
+      coverImage: product.coverImage ?? null,
+      images: product.sharedImages ?? [],
       characteristics: editableCharacteristics(product).map(([name, value]) => ({ name, value })),
       badges: product.badges || [],
     });
@@ -198,6 +195,7 @@ export default function Products() {
       const { characteristics: ignored, ...input } = form;
       const variants = form.variants.map((row, index) => ({
         id: row.id,
+        images: row.images,
         altegioProductId: row.altegioProductId.trim() || null,
         volume: row.volume === '' ? null : Number(row.volume),
         unit: row.unit || null,
@@ -221,7 +219,8 @@ export default function Products() {
           oldPrice,
           stock,
           sku,
-          images: form.images.map(url => url.trim()).filter(Boolean),
+          images: variants[0].images,
+          sharedImages: form.images.map(url => url.trim()).filter(Boolean),
           characteristics,
         },
         id
@@ -294,18 +293,23 @@ export default function Products() {
       setBusy(false);
     }
   }
-  async function togglePublication() {
+  const savedVariants = form.variants.filter(row => row.id);
+  const publishable = savedVariants.some(row => row.volume) ? savedVariants.filter(row => row.volume) : savedVariants;
+  const choices = publishable.filter(row => publicationMode === 'hide' ? row.isActive : !form.isActive || !row.isActive);
+  async function togglePublication(isActive: boolean, variantId: string) {
     if (busy || !id) return;
-    const isActive = !form.isActive;
+
     setBusy(true);
     setMessage('');
     try {
-      await setProductPublication(id, isActive);
-      setForm(current => ({ ...current, isActive }));
+      const {data} = await setProductPublication(id, isActive, variantId);
+      setForm(current => ({ ...current, isActive: data.isActive, variants: current.variants.map(row =>
+        row.id ? {...row, isActive: data.activeIds.includes(row.id)} : row) }));
+      setPublicationMode(null);
       if (status) stepBackIfLast(id);
       await refresh();
       setMessage(
-        isActive ? 'Товар опубліковано.' : 'Товар знято з публікації.'
+        isActive ? 'Опубліковано на сайті.' : 'Знято з сайту.'
       );
     } catch (error) {
       setMessage(
@@ -317,6 +321,26 @@ export default function Products() {
       setBusy(false);
     }
   }
+  function movePhoto(url: string, from: string, to: string) {
+    setForm(current => {
+      if (from === to) return current;
+      const previous = current.coverImage;
+      const owned = current.variants.some(v => previous && v.images.includes(previous));
+      const assigningCover = to === 'cover';
+      const variants = current.variants.map(v => {
+        let images = v.images;
+        if (assigningCover && v.key === from) images = [url, ...images.filter(x => x !== url)];
+        if (!assigningCover && v.key === from) images = images.filter(x => x !== url);
+        if (v.key === to) images = url === previous ? [url, ...images.filter(x => x !== url)] : [...new Set([...images, url])];
+        return {...v, images};
+      });
+      let shared = current.images.filter(x => from !== 'shared' || x !== url);
+      if (to === 'shared') shared.push(url);
+      if (assigningCover && previous && previous !== url && !owned) shared.push(previous);
+      const coverImage = assigningCover ? url : url === previous && (to === 'remove' || to === 'shared') ? null : previous;
+      return {...current, coverImage, images: [...new Set(shared)], variants};
+    });
+  }
   async function photo(file?: File) {
     if (!file) return;
     setBusy(true);
@@ -326,7 +350,8 @@ export default function Products() {
       const url = await uploadPhoto(file);
       setForm(current => ({
         ...current,
-        images: [...current.images.filter(Boolean), url],
+        coverImage: current.coverImage ?? url,
+        images: current.coverImage ? [...current.images.filter(Boolean), url] : current.images,
       }));
       setMessage('Фото завантажено. Збережіть товар.');
     } catch (error) {
@@ -422,7 +447,7 @@ export default function Products() {
               <li className={css.row} key={product.id}>
                 <ProductPhoto
                   className={css.productThumb}
-                  image={product.images[0] || ''}
+                  image={product.coverImage || product.images[0] || product.sharedImages?.[0] || ''}
                   images={product.images}
                   alt={product.name}
                 />
@@ -602,7 +627,33 @@ export default function Products() {
                   onChange={e => setForm({ ...form, name: e.target.value })}
                 />
               </label>
-              <VariantFields
+              <section className={css.packGallery} aria-label="Фото товару">
+                <div className={css.packGalleryHead}><h3>Фото товару</h3>
+                  <label className={css.packUpload}>＋ Додати фото
+                    <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+                      onChange={e => { void photo(e.target.files?.[0]); e.target.value = ''; }} />
+                  </label>
+                </div>
+                <div className={css.productPhotosGrid}>
+                  {[...(form.coverImage && !form.variants.some(v => v.images.includes(form.coverImage!)) ? [{url: form.coverImage, role: 'cover'}] : []),
+                    ...form.images.filter(Boolean).map(url => ({url, role: 'shared'})),
+                    ...form.variants.flatMap(v => v.images.map(url => ({url, role: v.key})))
+                  ].map(({url, role}, i) => <div className={css.productPhotoTile} key={role + url + i}>
+                    <img src={url} alt={'Фото товару ' + (i + 1)} />
+                    <select aria-label={'Призначення фото ' + (i + 1)} value={url === form.coverImage ? 'cover' : role} onChange={e => movePhoto(url, role, e.target.value)}>
+                      <option value="cover">{url === form.coverImage && form.variants.some(v => v.key === role) ? 'Основне · ' + (form.variants.find(v => v.key === role)?.volume || 'фасування') + ' ' + (units.find(([key]) => key === form.variants.find(v => v.key === role)?.unit)?.[1] ?? '') : 'Основне фото'}</option>
+                      <option value="shared">Загальне фото</option>
+                      {form.variants.map((v, j) => <option key={v.key} value={v.key}>
+                        {v.volume ? v.volume + ' ' + (units.find(([key]) => key === v.unit)?.[1] ?? '') : 'Фасування ' + (j + 1)}
+                      </option>)}
+                      <option value="remove">Прибрати фото</option>
+                    </select>
+                  </div>)}
+                </div>
+              </section>
+              <VariantFields key={id ?? 'new'} busy={busy} onStock={(key, crmId, stock) => setForm(current => ({
+                ...current, variants: current.variants.map(v => v.key === key && v.altegioProductId.trim() === crmId ? {...v, stock: String(stock)} : v)
+              }))}
                 variants={form.variants}
                 editing={Boolean(id)}
                 onChange={variants => setForm({ ...form, variants })}
@@ -617,40 +668,6 @@ export default function Products() {
                   }
                 />
               </label>
-              <label>
-                Завантажити фото (до 5 МБ)
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={form.images.length >= 8}
-                  onChange={e => {
-                    void photo(e.target.files?.[0]);
-                    e.target.value = '';
-                  }}
-                />
-              </label>
-              <div className={css.photos}>
-                {form.images.map(
-                  (url, index) =>
-                    url && (
-                      <div className={css.photo} key={index}>
-                        <img src={url} alt={'Фото ' + (index + 1)} />
-                        <button
-                          className={css.button}
-                          type="button"
-                          onClick={() =>
-                            setForm({
-                              ...form,
-                              images: form.images.filter((_, i) => i !== index),
-                            })
-                          }
-                        >
-                          Прибрати
-                        </button>
-                      </div>
-                    )
-                )}
-              </div>
               <details
                 key={id ?? 'new-product'}
                 className={css.productExtras}
@@ -780,16 +797,21 @@ export default function Products() {
             >
               <p>{form.isActive ? 'Опубліковано' : 'Не опубліковано'}</p>
               <div className={css.actions}>
-                <button
-                  type="button"
-                  className={
-                    form.isActive ? css.button : css.button + ' ' + css.primary
-                  }
-                  disabled={busy}
-                  onClick={() => void togglePublication()}
-                >
-                  {form.isActive ? 'Зняти з сайту' : 'Опублікувати на сайті'}
-                </button>
+                {publicationMode ? <>
+                  <strong>{publicationMode === 'hide' ? 'Яке фасування зняти?' : 'Яке фасування опублікувати?'}</strong>
+                  {choices.map(row => <button key={row.id} type="button" className={css.button} disabled={busy}
+                    onClick={() => void togglePublication(publicationMode === 'publish', row.id!)}>
+                    {row.volume ? row.volume + ' ' + (units.find(([key]) => key === row.unit)?.[1] ?? '') : 'Стандартне фасування'}
+                  </button>)}
+                  {choices.length > 1 && <button type="button" className={css.button} disabled={busy}
+                    onClick={() => void togglePublication(publicationMode === 'publish', 'all')}>Усі фасування</button>}
+                  <button type="button" className={css.button} disabled={busy} onClick={() => setPublicationMode(null)}>Скасувати</button>
+                </> : <>
+                  {form.isActive && <button type="button" className={css.button} disabled={busy}
+                    onClick={() => publishable.length ? setPublicationMode('hide') : void togglePublication(false,'all')}>Зняти з сайту</button>}
+                  {(!form.isActive || publishable.some(row => !row.isActive)) && <button type="button" className={css.button} disabled={busy}
+                    onClick={() => publishable.length ? setPublicationMode('publish') : void togglePublication(true,'all')}>Опублікувати на сайті</button>}
+                </>}
                 <button
                   type="button"
                   className={css.button + ' ' + css.danger}

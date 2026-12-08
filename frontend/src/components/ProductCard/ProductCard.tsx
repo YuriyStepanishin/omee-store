@@ -8,7 +8,7 @@ import FavoriteButton from './FavoriteButton';
 import ProductBadges from '../ProductBadges/ProductBadges';
 import PackagingOptions from './PackagingOptions';
 import ReviewRating from '../Reviews/ReviewRating';
-import {availableVariants, withPackaging} from './productPackaging';
+import {availableVariants, initialPackaging, withPackaging} from './productPackaging';
 const money = (value: number) =>
   new Intl.NumberFormat('uk-UA', { style: 'currency', currency: 'UAH' }).format(
     value
@@ -89,13 +89,12 @@ export default function ProductCard({
   busy: boolean;
   added: boolean;
   onAdd: (sourceProductId?: string) => void;
-  onOpen: (section?: 'reviews') => void;
+  onOpen: (section?: 'reviews', variantId?: string) => void;
 }) {
   const [sourceId, setSourceId] = useState('');
   const variants = availableVariants(p);
   const variant = variants.find(option => option.sourceProductId === sourceId)
-    ?? variants.find(option => option.price > 0 && option.stock > 0)
-    ?? variants[0];
+    ?? initialPackaging(p, variants);
   const shown = withPackaging(p, variant);
   const rating = p.reviewSummary?.average;
   return (
@@ -103,19 +102,19 @@ export default function ProductCard({
       className={css.card}
       onClick={event => {
         if (!(event.target as HTMLElement).closest('button,a,input,select,label,[role="group"]'))
-          onOpen();
+          onOpen(undefined, variant?.id);
       }}
     >
       <button
         type="button"
         className={css.photoButton}
-        onClick={() => onOpen()}
+        onClick={() => onOpen(undefined, variant?.id)}
         aria-label={`Переглянути ${p.title}`}
       >
         <ProductPhoto
           className={css.photo}
-          image={p.image}
-          images={p.images}
+          image={(!sourceId && !p.variants?.some(v => v.images?.includes(p.coverImage ?? '')) && p.coverImage) || shown.image}
+          images={shown.images}
           alt={p.title}
         />
         <ProductBadges badges={p.badges} limit={3} className={css.photoBadges} />
@@ -131,7 +130,7 @@ export default function ProductCard({
       </div>
       {p.isPublished !== true && <span className={css.badge}>Чернетка</span>}
       <h3>
-        <button type="button" className={css.title} onClick={() => onOpen()}>
+        <button type="button" className={css.title} onClick={() => onOpen(undefined, variant?.id)}>
           {p.title}
         </button>
       </h3>
@@ -140,7 +139,7 @@ export default function ProductCard({
           type="button"
           className={css.reviewLink}
           data-rated={rating != null}
-          onClick={() => onOpen('reviews')}
+          onClick={() => onOpen('reviews', variant?.id)}
           aria-label={`Відгуки про ${p.title}`}
         >
           <span className={css.reviewFull}>

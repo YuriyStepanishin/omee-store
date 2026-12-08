@@ -65,3 +65,14 @@ test('Altegio reports credential errors without including upstream details', asy
     Response.json({ message: 'upstream information' }, { status: 403 })
   ), error => error.status === 502 && !error.message.includes('upstream'));
 });
+
+test('single variant sync only reads its warehouse balance when the warehouse is configured', async () => {
+  const config = altegioConfig({ ...env, ALTEGIO_STORAGE_ID: '20' });
+  const urls = [];
+  const result = await checkAltegioConnection(config, '100', async url => {
+    urls.push(url);
+    return Response.json({ data: [balance(20, 4)] });
+  }, true);
+  assert.deepEqual(urls, ['https://api.alteg.io/api/v2/locations/42/products/100/storage_amounts']);
+  assert.equal(result.product.stock, 4);
+});
