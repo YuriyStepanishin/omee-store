@@ -197,3 +197,9 @@
 .deliveryActions .cartLink:hover {
   background: var(--color-primary-hover);
 }
+
+@media (min-width: 1200px) {
+  .page { width: min(96%, 1920px); }
+  .page > p { max-width: 78ch; }
+  .delivery { max-width: 100%; }
+}

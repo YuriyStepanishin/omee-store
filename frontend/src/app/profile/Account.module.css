@@ -18,3 +18,8 @@
 .orderDetails dd{margin:0;overflow-wrap:anywhere;}
 .orderDetails a{display:inline-block;color:var(--color-primary);text-decoration:underline;text-underline-offset:3px;}
 @media(max-width:540px){.orderDetails{grid-template-columns:1fr;gap:2px;}.orderDetails dd{margin-bottom:8px;}}
+
+@media (min-width: 1200px) {
+  .page { width: min(96%, 1920px); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+}

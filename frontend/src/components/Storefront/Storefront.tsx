@@ -533,7 +533,10 @@ export default function App() {
                 page={catalogPage}
                 pageCount={desktopCatalog.data?.pages ?? 0}
                 label="Сторінки каталогу"
-                onChange={setCatalogPage}
+                onChange={page => {
+                  setCatalogPage(page);
+                  document.getElementById('catalog')?.scrollIntoView({ block: 'start' });
+                }}
               />
             )}
             {!desktop && mobileCatalog.hasNextPage && (
@@ -625,7 +628,10 @@ export default function App() {
               page={currentUsefulPage + 1}
               pageCount={usefulPageCount}
               label="Сторінки розділу Корисне"
-              onChange={page => setUsefulPage(page - 1)}
+              onChange={page => {
+                setUsefulPage(page - 1);
+                journalSection.current?.scrollIntoView({ block: 'start' });
+              }}
             />
           </div>
         </section>

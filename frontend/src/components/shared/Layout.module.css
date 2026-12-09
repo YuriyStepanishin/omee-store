@@ -300,3 +300,7 @@
   .header .container { width: min(96%, 1920px); }
   .inner { flex-wrap: wrap; gap: 8px clamp(8px, 1vw, 20px); }
 }
+
+@media (min-width: 1200px) {
+  .container { width: min(96%, 1920px); }
+}

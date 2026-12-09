@@ -21,3 +21,8 @@
 @media(max-width:767px){.page{width:calc(100% - 32px);margin-block:28px 40px}.grid{grid-template-columns:1fr;gap:14px;margin:24px 0}.card{padding:18px}.intro{font-size:16px}.body p{font-size:16px;line-height:1.8}.body h2{font-size:23px}.sources{padding:18px}}
 
 .card .mediaDate{display:block;margin:0 0 12px;}
+
+@media (min-width: 1200px) {
+  .page { width: min(96%, 1920px); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+}
