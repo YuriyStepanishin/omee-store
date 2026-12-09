@@ -689,3 +689,15 @@ html:has(.editDialog[open]) {
 }
 .editDialog .productPhotoTile select { font-size: .85rem; min-height: 36px; padding: 4px; }
 .stockSync { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.productListLayout { min-width: 0; }
+.productListHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+@media (min-width: 1200px) {
+  .editDialog {
+    width: min(960px, calc(100vw - 64px));
+    max-height: calc(100dvh - 64px);
+    margin: auto;
+    border-radius: 16px;
+  }
+  .editDialogBody { padding: 24px; }
+}

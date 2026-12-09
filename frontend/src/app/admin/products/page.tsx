@@ -110,6 +110,7 @@ export default function Products() {
   const isPending = desktop ? paged.isPending : more.isPending;
   const error = desktop ? paged.error : more.error;
   const [form, setForm] = useState(defaults);
+  const [creating, setCreating] = useState(false);
   const [id, setId] = useState<string>();
   const [publicationMode, setPublicationMode] = useState<'publish' | 'hide' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -128,6 +129,7 @@ export default function Products() {
     setMessage('');
     setSaveError('');
     setPublicationMode(null);
+    setCreating(false);
     setId(product.id);
     setForm({
       categoryId:
@@ -249,6 +251,7 @@ export default function Products() {
       }
       await refresh();
       setForm(defaults);
+      setCreating(false);
       setMessage('Товар збережено як чернетку. Для публікації відкрийте редагування товару й натисніть «Опублікувати на сайті».');
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Не вдалося зберегти товар.');
@@ -374,9 +377,17 @@ export default function Products() {
           {(error || categoryError || brandError)?.message}
         </p>
       )}
-      <div className={css.grid}>
+      <div className={desktop ? css.productListLayout : css.grid}>
         <section className={css.panel}>
-          <h2>Товари ({data?.total || 0})</h2>
+          <div className={css.productListHeading}>
+            <h2>Товари ({data?.total || 0})</h2>
+            {desktop && <button type="button" className={css.button} disabled={busy} onClick={() => {
+              setForm(defaults);
+              setMessage('');
+              setSaveError('');
+              setCreating(true);
+            }}>Додати товар</button>}
+          </div>
           <form
             className={`${css.toolbar} ${css.productFilters}`}
             onSubmit={e => {
@@ -535,11 +546,13 @@ export default function Products() {
             )}
           </div>
         </section>
-        <EditPanel
+        {(!desktop || id || creating) && <EditPanel
+          desktopModal={desktop}
           title={id ? 'Редагування товару' : 'Новий товар'}
-          editing={Boolean(id)}
+          editing={Boolean(id) || creating}
           busy={busy}
           onDismiss={() => {
+            setCreating(false);
             setId(undefined);
             setForm(defaults);
             setMessage('');
@@ -826,7 +839,7 @@ export default function Products() {
               </div>
             </div>
           )}
-        </EditPanel>
+        </EditPanel>}
       </div>
     </>
   );
