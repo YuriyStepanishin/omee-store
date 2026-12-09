@@ -236,7 +236,9 @@ export default function Products() {
           ) {
             setSaveError('Повторне читання з бази показало іншу назву або характеристики. Введені дані залишилися у формі.');
           } else {
-            edit(saved);
+            setId(undefined);
+            setForm(defaults);
+            setPublicationMode(null);
             setMessage('Зміни збережено. Дані товару оновлено з бази.');
           }
         } catch {
@@ -550,6 +552,7 @@ export default function Products() {
             </p>
           )}
           <form
+            key={id ?? 'new'}
             className={css.form}
             onSubmit={submit}
             onInvalidCapture={event => {
