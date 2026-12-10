@@ -7,6 +7,9 @@ test('catalog pagination bounds inputs and parameterizes filters',async()=>{
  assert.deepEqual(result,{products:[],page:2,limit:48,total:2,pages:1});
  assert.deepEqual(calls[0].values,['маска','Brand','Маски','hair']);
  assert.deepEqual(calls[1].values,['маска','Brand','Маски','hair',48,48]);
+ for (const {sql} of calls) {
+  assert.match(sql, /EXISTS\s*\(\s*SELECT 1 FROM product_variants v\s+WHERE v\.product_id=p\.id AND v\.is_active AND v\.sku ILIKE '%'\|\|\$1\|\|'%'\s*\)/);
+ }
  assert.match(calls[1].sql,/LIMIT 1/);assert.match(calls[1].sql,/ORDER BY p.price ASC,p.id/);
 });
 test('invalid sorting cannot inject SQL',async()=>{

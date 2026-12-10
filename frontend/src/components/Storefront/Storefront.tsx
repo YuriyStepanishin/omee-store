@@ -198,7 +198,7 @@ export default function App() {
   const [catalogSort, setCatalogSort] = useState('newest');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
-    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    const id = setTimeout(() => setDebouncedSearch(search.trim()), 300);
     return () => clearTimeout(id);
   }, [search]);
   useEffect(() => {
@@ -360,7 +360,13 @@ export default function App() {
           aria-label="Пошук у каталозі"
           onSubmit={event => {
             event.preventDefault();
-            setDebouncedSearch(search);
+            const query = search.trim();
+            if (query) {
+              setCategory('all');
+              setBrand('all');
+              setLine('all');
+            }
+            setDebouncedSearch(query);
             setCatalogPage(1);
             clearTimeout(searchScrollTimer.current);
             const showResults = () => {
