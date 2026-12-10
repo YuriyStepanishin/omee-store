@@ -46,6 +46,38 @@
 .btn--ghost:hover {
   background: var(--color-primary-soft);
 }
+.catalog-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding-block: 12px;
+}
+.catalog-search input,
+.catalog-search-submit {
+  min-height: 46px;
+  border-radius: 12px;
+}
+.catalog-search input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 14px;
+  border: 1px solid var(--color-seasonal-accent);
+  font-size: 16px;
+}
+.catalog-search-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px clamp(12px, 2vw, 22px);
+  border: 1px solid transparent;
+  background: var(--color-holiday-action);
+  color: var(--color-holiday-on-action);
+  font-size: 14px;
+  font-weight: 750;
+}
+.catalog-search-submit:hover {
+  background: var(--color-holiday-action-hover);
+}
 .hero-placeholder {
   width: min(100%, 1920px);
   aspect-ratio: 1942 / 809;
@@ -79,17 +111,15 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  border-block-start: 2px solid var(--color-seasonal-accent);
   box-shadow: var(--shadow-soft);
 }
 .catalog-filter-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   margin-bottom: 8px;
 }
-.catalog-filter-toggle,
-.catalog-search-toggle {
+.catalog-filter-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -98,19 +128,10 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--color-text);
-}
-.catalog-filter-toggle {
+  color: var(--color-primary);
   gap: 8px;
   font-size: 18px;
   font-weight: 800;
-}
-.catalog-search-toggle {
-  width: 44px;
-}
-.catalog-search-toggle:hover,
-.catalog-search-toggle[aria-expanded='true'] {
-  background: var(--color-primary-soft);
 }
 .catalog-filter-toggle .catalog-filter-arrow {
   transform: translateY(-2px) rotate(45deg);
@@ -119,35 +140,13 @@
   transform: translateY(2px) rotate(225deg);
 }
 .catalog-filter-header svg,
-.search-label svg {
+.catalog-search-submit svg {
   width: 20px;
   height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
   stroke-linecap: round;
-}
-.search-label {
-  position: relative;
-  display: block;
-  margin-bottom: 12px;
-  color: var(--color-muted);
-}
-.search-label svg {
-  position: absolute;
-  inset-inline-start: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.search-label input {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px 8px 38px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-bg);
-  color: var(--color-text);
 }
 .product-lines {
   display: flex;
