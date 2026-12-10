@@ -382,24 +382,25 @@ export default function App() {
             }
           }}
         >
-          <input
-            type="search"
-            aria-label="Пошук за назвою або артикулом"
-            placeholder="Я шукаю"
-            enterKeyHint="search"
-            value={search}
-            onChange={event => {
-              clearTimeout(searchScrollTimer.current);
-              setSearch(event.target.value);
-            }}
-          />
+          <div className={cx('catalog-search-field')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="10.5" cy="10.5" r="5.5" />
+              <path d="m14.5 14.5 5 5" />
+            </svg>
+            <input
+              type="search"
+              aria-label="Пошук за назвою або артикулом"
+              placeholder="Я шукаю"
+              enterKeyHint="search"
+              value={search}
+              onChange={event => {
+                clearTimeout(searchScrollTimer.current);
+                setSearch(event.target.value);
+              }}
+            />
+          </div>
           <div className={cx('catalog-search-button')}>
             <button type="submit" className={cx('catalog-search-submit')}>
-              <span className={cx('search-evergreen')} aria-hidden="true">
-                <span className={cx('search-twig')} />
-                <span className={cx('search-ornament search-ornament-gold')} />
-                <span className={cx('search-ornament search-ornament-rose')} />
-              </span>
               Знайти
             </button>
             {searchSubmissions > 0 && (
