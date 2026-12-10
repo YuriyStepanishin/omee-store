@@ -57,12 +57,35 @@
   min-height: 46px;
   border-radius: 12px;
 }
+.catalog-search-field {
+  display: grid;
+  position: relative;
+  min-width: 0;
+}
+.catalog-search-field svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 13px;
+  width: 19px;
+  height: 19px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  pointer-events: none;
+}
 .catalog-search input {
   min-width: 0;
   width: 100%;
-  padding: 8px 14px;
-  border: 1px solid var(--color-seasonal-accent);
+  padding: 8px 12px 8px 39px;
+  border: 1px solid var(--color-border);
   font-size: 16px;
+}
+.catalog-search input:focus-visible,
+.catalog-search-submit:focus-visible {
+  outline: 2px solid var(--color-seasonal-accent);
+  outline-offset: 2px;
 }
 .catalog-search-button {
   display: grid;
@@ -70,77 +93,57 @@
   isolation: isolate;
 }
 .catalog-search-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 6px clamp(10px, 2.5vw, 18px);
-  border: 1px solid rgb(237 208 152 / 45%);
-  background: var(--color-holiday-action);
-  color: var(--color-holiday-on-action);
-  font-size: 14px;
-  font-weight: 750;
-}
-.catalog-search-submit:hover {
-  background: var(--color-holiday-action-hover);
-}
-.search-evergreen {
   position: relative;
-  flex: 0 0 43px;
-  height: 28px;
+  overflow: hidden;
+  min-width: clamp(108px, 29vw, 134px);
+  padding: 6px 47px 6px clamp(11px, 3vw, 15px);
+  border: 1px solid #397355;
+  background: #184734;
+  color: #fff8e4;
+  font-size: 15px;
+  font-weight: 750;
+  text-align: start;
+  white-space: nowrap;
+  transition: background-color var(--transition);
 }
-.search-twig {
+.catalog-search-submit::after {
   position: absolute;
-  top: 5px;
-  left: 0;
-  width: 42px;
-  height: 15px;
-  transform: rotate(-17deg);
-}
-.search-twig::before {
-  position: absolute;
-  inset: 7px 0 auto;
-  height: 1.5px;
-  border-radius: 5px;
-  background: #bdcf9f;
+  inset: 0 0 auto auto;
+  width: 46px;
+  height: 38px;
+  background: url('/holiday-search-evergreen.png') right top / contain no-repeat;
   content: "";
+  pointer-events: none;
 }
-.search-twig::after {
-  position: absolute;
-  inset: 0 0 1px 1px;
-  background:
-    repeating-linear-gradient(36deg, transparent 0 3px, #a6d2a5 3.5px 4.7px, transparent 5.2px 6.2px) top left / 100% 55% no-repeat,
-    repeating-linear-gradient(-34deg, transparent 0 3px, #68a989 3.5px 4.7px, transparent 5.2px 6.2px) bottom left / 100% 55% no-repeat;
-  clip-path: polygon(0 48%, 19% 13%, 61% 4%, 100% 49%, 58% 89%, 18% 97%);
-  content: "";
+.catalog-search-submit:hover,
+.catalog-search-submit:active {
+  background: #21543d;
 }
-.search-ornament {
-  position: absolute;
-  top: var(--top);
-  left: var(--left);
-  width: var(--size);
-  height: var(--size);
-  border: 1px solid rgb(255 246 213 / 60%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, var(--light), var(--shade) 75%);
-  box-shadow: 0 1px 2px rgb(36 15 16 / 50%);
+@media (max-width: 359px) {
+  .catalog-search-submit {
+    padding-inline-end: 39px;
+  }
+  .catalog-search-submit::after {
+    width: 39px;
+    height: 34px;
+  }
 }
-.search-ornament::before {
-  position: absolute;
-  top: -3px;
-  left: calc(50% - 1px);
-  width: 2px;
-  height: 3px;
-  border-radius: 1px;
-  background: #edd098;
-  content: "";
-}
-.search-ornament-gold { --top: 16px; --left: 12px; --size: 9px; --light: #fff1ad; --shade: #c0832c; }
-.search-ornament-rose { --top: 11px; --left: 28px; --size: 7px; --light: #ffd1cf; --shade: #b84653; }
 .search-stars {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+.search-stars::before {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #d6ac61;
+  border-radius: 12px;
+  animation: search-gold-outline 400ms ease-out both;
+  content: "";
+}
+@keyframes search-gold-outline {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 .search-stars span {
   position: absolute;
@@ -151,12 +154,12 @@
   clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
   animation: search-sparkle 690ms ease-out both;
 }
-.search-stars span:nth-child(1) { --x: -53px; --y: -39px; --star-size: 10px; }
-.search-stars span:nth-child(2) { --x: -10px; --y: -47px; --star-size: 13px; }
-.search-stars span:nth-child(3) { --x: 43px; --y: -40px; --star-size: 11px; }
-.search-stars span:nth-child(4) { --x: 53px; --y: 28px; --star-size: 8px; }
-.search-stars span:nth-child(5) { --x: 10px; --y: 39px; --star-size: 10px; }
-.search-stars span:nth-child(6) { --x: -45px; --y: 29px; --star-size: 7px; }
+.search-stars span:nth-child(1) { --x: -37px; --y: -30px; --star-size: 7px; }
+.search-stars span:nth-child(2) { --x: 19px; --y: -37px; --star-size: 9px; }
+.search-stars span:nth-child(3) { --x: 49px; --y: -28px; --star-size: 7px; }
+.search-stars span:nth-child(4) { --x: 63px; --y: 19px; --star-size: 7px; }
+.search-stars span:nth-child(5) { --x: 32px; --y: 34px; --star-size: 8px; }
+.search-stars span:nth-child(6) { --x: -42px; --y: 31px; --star-size: 6px; }
 .search-stars span:nth-child(even) { animation-delay: 35ms; }
 @keyframes search-sparkle {
   0% { opacity: 0; transform: scale(.3); }
@@ -166,6 +169,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .search-stars { display: none; }
+  .catalog-search-submit { transition: none; }
 }
 .hero-placeholder {
   width: min(100%, 1920px);
