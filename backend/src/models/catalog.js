@@ -40,7 +40,11 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
  const selectedLine=['hair','body','other'].includes(line)?line:'';
  const order={newest:'p.created_at DESC,p.id',price_asc:'p.price ASC,p.id',price_desc:'p.price DESC,p.id',name:'p.name ASC,p.id'}[sort]||'p.created_at DESC,p.id';
  const where=`p.is_active AND c.is_active AND ${canonicalProduct}
- AND ($1::text='' OR p.name ILIKE '%'||$1||'%' OR p.sku ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%')
+ AND ($1::text='' OR p.name ILIKE '%'||$1||'%' OR p.sku ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%'
+  OR EXISTS (
+   SELECT 1 FROM product_variants v
+   WHERE v.product_id=p.id AND v.is_active AND v.sku ILIKE '%'||$1||'%'
+  ))
  AND ($2::text='' OR b.name=$2)
  AND ($3::text='' OR c.name=$3 OR p.characteristics->>'group'=$3 OR p.characteristics->'sourceData'->>'category'=$3)
  AND ($4::text='' OR CASE
