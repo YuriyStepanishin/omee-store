@@ -182,17 +182,14 @@ export default function App() {
   const [brand, setBrand] = useState('all');
   const [line, setLine] = useState<ProductLine | 'all'>('all');
   const [search, setSearch] = useState('');
-  const [catalogPanel, setCatalogPanel] = useState<'search' | 'filters' | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const catalogSection = useRef<HTMLElement>(null);
   const facets = useQuery({
     queryKey: ['catalog', 'facets'],
     queryFn: fetchCatalogFacets,
-    enabled: catalogPanel === 'filters',
+    enabled: filtersOpen,
     staleTime: 5 * 60_000,
   });
-  const searchInput = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (catalogPanel === 'search') searchInput.current?.focus();
-  }, [catalogPanel]);
   const desktop = useDesktop();
   const [catalogPage, setCatalogPage] = useState(1);
   const [catalogSort, setCatalogSort] = useState('newest');
@@ -354,22 +351,56 @@ export default function App() {
         {info?.announcement && (
           <div className={cx('announcement')}>{info.announcement}</div>
         )}
+        <form
+          className={cx('container catalog-search')}
+          role="search"
+          aria-label="Пошук у каталозі"
+          onSubmit={event => {
+            event.preventDefault();
+            setDebouncedSearch(search);
+            setCatalogPage(1);
+            catalogSection.current?.focus({ preventScroll: true });
+            catalogSection.current?.scrollIntoView({ block: 'start' });
+          }}
+        >
+          <input
+            type="search"
+            aria-label="Пошук за назвою або артикулом"
+            placeholder="Я шукаю"
+            enterKeyHint="search"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+          />
+          <button type="submit" className={cx('catalog-search-submit')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m15.5 15.5 5 5" />
+            </svg>
+            Знайти
+          </button>
+        </form>
         {banners.isPending ? (
           <div className={cx('hero-placeholder')} aria-hidden="true" />
         ) : (
           <HeroCarousel banners={banners.data?.banners ?? []} />
         )}
-        <section className={cx('section')} id="catalog">
+        <section
+          ref={catalogSection}
+          className={cx('section')}
+          id="catalog"
+          aria-labelledby="catalog-heading"
+          tabIndex={-1}
+        >
           <div className={cx('container')}>
-            <h2 className={cx('section__title')}>Каталог</h2>
-            <section className={cx('catalog-filters')} aria-label="Фільтри й пошук">
+            <h2 className={cx('section__title')} id="catalog-heading">Каталог</h2>
+            <section className={cx('catalog-filters')} aria-label="Фільтри каталогу">
               <div className={cx('catalog-filter-header')}>
                 <button
                   type="button"
                   className={cx('catalog-filter-toggle')}
-                  aria-expanded={catalogPanel === 'filters'}
+                  aria-expanded={filtersOpen}
                   aria-controls="catalog-filter-options"
-                  onClick={() => setCatalogPanel(panel => panel === 'filters' ? null : 'filters')}
+                  onClick={() => setFiltersOpen(open => !open)}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 3v18M12 3v18M19 3v18" />
@@ -378,37 +409,8 @@ export default function App() {
                   Фільтри
                   <span className={cx('catalog-filter-arrow')} aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  className={cx('catalog-search-toggle')}
-                  aria-label={catalogPanel === 'search' ? 'Згорнути пошук' : 'Відкрити пошук'}
-                  aria-expanded={catalogPanel === 'search'}
-                  aria-controls="catalog-search-panel"
-                  onClick={() => setCatalogPanel(panel => panel === 'search' ? null : 'search')}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="10.5" cy="10.5" r="6.5" />
-                    <path d="m15.5 15.5 5 5" />
-                  </svg>
-                </button>
               </div>
-              <div id="catalog-search-panel" hidden={catalogPanel !== 'search'}>
-                <label className={cx('search-label')}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="10.5" cy="10.5" r="6.5" />
-                    <path d="m15.5 15.5 5 5" />
-                  </svg>
-                  <input
-                    ref={searchInput}
-                    type="search"
-                    aria-label="Пошук товарів"
-                    placeholder="Назва або артикул"
-                    value={search}
-                    onChange={event => setSearch(event.target.value)}
-                  />
-                </label>
-              </div>
-              <div id="catalog-filter-options" hidden={catalogPanel !== 'filters'}>
+              <div id="catalog-filter-options" hidden={!filtersOpen}>
                 <div className={cx('product-lines')} role="group" aria-label="Лінійка товарів">
                   {[
                     { id: 'all', label: 'Усі товари' } as const,
@@ -467,7 +469,7 @@ export default function App() {
                 <p className={cx('catalog-count')} role="status">
                   Знайдено: {catalogTotal ?? '…'}
                 </p>
-                {catalogPanel === 'filters' && (
+                {filtersOpen && (
                   <button
                     type="button"
                     onClick={() => {
@@ -535,14 +537,14 @@ export default function App() {
                 label="Сторінки каталогу"
                 onChange={page => {
                   setCatalogPage(page);
-                  document.getElementById('catalog')?.scrollIntoView({ block: 'start' });
+                  catalogSection.current?.scrollIntoView({ block: 'start' });
                 }}
               />
             )}
             {!desktop && mobileCatalog.hasNextPage && (
               <button
                 type="button"
-                className={cx('btn')}
+                className={cx('btn btn--ghost')}
                 disabled={pageQuery.isFetching}
                 onClick={() => void mobileCatalog.fetchNextPage()}
               >
