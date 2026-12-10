@@ -184,6 +184,9 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const catalogSection = useRef<HTMLElement>(null);
+  const searchScrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [searchSubmissions, setSearchSubmissions] = useState(0);
+  useEffect(() => () => clearTimeout(searchScrollTimer.current), []);
   const facets = useQuery({
     queryKey: ['catalog', 'facets'],
     queryFn: fetchCatalogFacets,
@@ -359,8 +362,18 @@ export default function App() {
             event.preventDefault();
             setDebouncedSearch(search);
             setCatalogPage(1);
-            catalogSection.current?.focus({ preventScroll: true });
-            catalogSection.current?.scrollIntoView({ block: 'start' });
+            clearTimeout(searchScrollTimer.current);
+            const showResults = () => {
+              catalogSection.current?.focus({ preventScroll: true });
+              catalogSection.current?.scrollIntoView({ block: 'start' });
+            };
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              showResults();
+            } else {
+              setSearchSubmissions(count => count + 1);
+              // Let the stars spread before scrolling the search bar out of view.
+              searchScrollTimer.current = setTimeout(showResults, 360);
+            }
           }}
         >
           <input
@@ -369,15 +382,26 @@ export default function App() {
             placeholder="Я шукаю"
             enterKeyHint="search"
             value={search}
-            onChange={event => setSearch(event.target.value)}
+            onChange={event => {
+              clearTimeout(searchScrollTimer.current);
+              setSearch(event.target.value);
+            }}
           />
-          <button type="submit" className={cx('catalog-search-submit')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="m15.5 15.5 5 5" />
-            </svg>
-            Знайти
-          </button>
+          <div className={cx('catalog-search-button')}>
+            <button type="submit" className={cx('catalog-search-submit')}>
+              <span className={cx('search-evergreen')} aria-hidden="true">
+                <span className={cx('search-twig')} />
+                <span className={cx('search-ornament search-ornament-gold')} />
+                <span className={cx('search-ornament search-ornament-rose')} />
+              </span>
+              Знайти
+            </button>
+            {searchSubmissions > 0 && (
+              <span key={searchSubmissions} className={cx('search-stars')} aria-hidden="true">
+                {Array.from({ length: 6 }, (_, index) => <span key={index} />)}
+              </span>
+            )}
+          </div>
         </form>
         {banners.isPending ? (
           <div className={cx('hero-placeholder')} aria-hidden="true" />
