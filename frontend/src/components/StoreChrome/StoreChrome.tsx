@@ -4,8 +4,24 @@ import { usePathname } from 'next/navigation';
 import Header from '@/components/Header/Header';
 import Footer from '@/components/Footer/Footer';
 import CartModal from '@/components/CartModal/CartModal';
+import css from './Snowfall.module.css';
+
+function Snowfall() {
+  return (
+    <div className={css.snow} aria-hidden="true">
+      {Array.from({ length: 32 }, (_, i) => (
+        <span key={i} style={{
+          left: ((i * 37 + 3) % 100) + '%',
+          fontSize: (3 + i * 7 % 5) + 'px',
+          animationDuration: (13 + i * 5 % 11) + 's',
+          animationDelay: -(i * 7.31 % (13 + i * 5 % 11)) + 's',
+        }} />
+      ))}
+    </div>
+  );
+}
 export default function StoreChrome({ children }: { children: ReactNode }) {
  const pathname = usePathname() ?? '';
  if (pathname === '/admin' || pathname.startsWith('/admin/')) return <>{children}</>;
- return <><Header/>{children}<Footer/><CartModal/></>;
+ return <><Header/>{children}<Footer/><Snowfall/><CartModal/></>;
 }

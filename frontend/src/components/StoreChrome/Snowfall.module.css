@@ -1,0 +1,40 @@
+.snow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.snow span {
+  position: absolute;
+  top: -10px;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 4px #66819966, 0 0 4px white;
+  animation: fall linear infinite;
+}
+
+.snow span:nth-child(even) { background: #ffffff99; }
+
+@keyframes fall {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: .8; }
+  25% { transform: translate(18px, 25vh); }
+  50% { transform: translate(-9px, 50vh); }
+  75% { transform: translate(14px, 75vh); }
+  85% { opacity: .7; }
+  100% { transform: translate(-6px, 102vh); opacity: 0; }
+}
+
+@media (max-width: 1199px) {
+  .snow span:nth-child(n+23) { display: none; }
+}
+@media (max-width: 767px) {
+  .snow span:nth-child(n+13) { display: none; }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .snow { display: none; }
+}
