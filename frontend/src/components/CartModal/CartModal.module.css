@@ -62,3 +62,8 @@
   color: var(--color-text);
   font-size: 1rem;
 }
+
+@media (min-width: 1200px) {
+  .field input { min-width: 0; max-width: 100%; min-height: var(--control-height); padding: 8px 12px; font-size: 14px; line-height: 1.5; border-radius: var(--control-radius); }
+  .primary, .secondary { min-height: var(--control-height); padding: 8px 16px; font-size: 14px; font-weight: 600; line-height: 1.5; border-radius: var(--control-radius); }
+}

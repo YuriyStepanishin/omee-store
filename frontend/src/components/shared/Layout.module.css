@@ -290,12 +290,12 @@
 }
 
 @media (min-width: 1200px) {
-  .header .container { width: min(96%, 1920px); }
+  .header .container { width: var(--desktop-width); }
 
 }
 
 @media (min-width: 1200px) {
-  .container { width: min(96%, 1920px); }
+  .container { width: var(--desktop-width); }
 }
 
 @media (min-width: 1200px) {

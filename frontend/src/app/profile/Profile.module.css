@@ -151,3 +151,8 @@
     width: 100%;
   }
 }
+
+@media (min-width: 1200px) {
+  .page { margin-block: 40px 52px; min-width: 0; }
+  .page h1 { font-size: var(--page-title); line-height: 1.3; letter-spacing: -.025em; margin-bottom: 16px; }
+}

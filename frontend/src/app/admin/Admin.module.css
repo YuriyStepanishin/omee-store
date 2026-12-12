@@ -714,12 +714,12 @@ html:has(.editDialog[open]) {
   .adminMain { padding: 22px clamp(20px,2.3vw,36px) 32px; }
   .workspaceHeader { margin-bottom: 18px; }
   .workspaceHeader .title, .title { font-size: 25px; margin: 4px 0 6px; }
-  .panel { padding: 16px; }
+  .panel { padding: 16px; min-width: 0; }
   .panel h2 { font-size: 19px; margin-bottom: 10px; }
   .form { gap: 12px; }
-  .button, .subNav a { min-height: 38px; padding: 7px 12px; }
+  .button, .subNav a { min-height: var(--control-height); padding: 8px 16px; font-size: 14px; font-weight: 600; line-height: 1.5; border-radius: var(--control-radius); }
   .adminMain :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range],[type=hidden]),select) {
-    min-height: 42px; padding-block: 8px; font-size: 14px;
+    min-height: var(--control-height); padding-block: 8px; font-size: 14px; border-radius: var(--control-radius);
   }
   .metricCard { padding: 16px; }
   .metricCard > strong { font-size: 30px; }

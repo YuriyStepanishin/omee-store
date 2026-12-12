@@ -16,3 +16,8 @@
   .filters button:last-child {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;}
   .bar a,.bar button {font-size:13px;padding-inline:9px;}
 }
+
+@media (min-width: 1200px) {
+  .filters button { border-radius: var(--control-radius); min-width: 0; }
+  .bar { min-width: 0; }
+}

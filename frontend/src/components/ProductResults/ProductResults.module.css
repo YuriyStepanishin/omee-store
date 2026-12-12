@@ -13,9 +13,9 @@
 @media(max-width:767px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.more{width:100%;}.controls{margin-top:24px;}}
 
 @media (min-width: 1200px) {
-  .grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .grid { width: 100%; min-width: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .grid > li { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 }
-
-@media (min-width: 1200px) {
-  .grid { grid-template-columns: repeat(auto-fill, minmax(218px, 1fr)); gap: 12px; }
+@media (min-width: 1448px) {
+  .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }

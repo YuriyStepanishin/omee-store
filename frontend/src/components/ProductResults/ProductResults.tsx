@@ -12,7 +12,7 @@ export default function ProductResults(props:Props){
 }
 function Results({products,renderItem,desktop,serverPage=false}:Props&{desktop:boolean}){
  const [page,setPage]=useState(0);
- const pageSize=catalogPageSize(desktop);
+ const pageSize=catalogPageSize;
  const [shown,setShown]=useState(pageSize);
  const view=productWindow(products.length,page,shown,desktop);
  if(serverPage)return <ul className={css.grid} id="catalog-products">{products.map(renderItem)}</ul>;

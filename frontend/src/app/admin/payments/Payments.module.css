@@ -10,6 +10,7 @@
 .form :disabled { opacity: .6; cursor: not-allowed; }
 
 @media (min-width: 1200px) {
+  .page .form input:not([type=checkbox]) { min-width: 0; max-width: 100%; min-height: var(--control-height); padding: 8px 12px; font-size: 14px; line-height: 1.5; border-radius: var(--control-radius); height: var(--control-height); }
   .page p { margin-block: 8px; line-height: 1.45; }
   .form { gap: 12px; margin-block: 16px; }
   .form label { gap: 5px; }

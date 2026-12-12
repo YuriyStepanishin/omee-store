@@ -50,10 +50,12 @@ export default function HeroCarousel({ banners }: { banners: HeroBanner[] }) {
       className={css.hero}
       aria-roledescription="carousel"
       aria-label="Банери omee store"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      onFocus={event => {
+        if (event.target.matches(':focus-visible')) setPaused(true);
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+      }}
       onKeyDown={event => {
         if (event.key === 'ArrowLeft') go(index - 1);
         if (event.key === 'ArrowRight') go(index + 1);
@@ -104,6 +106,7 @@ export default function HeroCarousel({ banners }: { banners: HeroBanner[] }) {
             </li>
           ))}
         </ul>
+        {count > 1 && <>
         <button
           type="button"
           className={`${css.arrow} ${css.prev}`}
@@ -120,8 +123,9 @@ export default function HeroCarousel({ banners }: { banners: HeroBanner[] }) {
         >
           ›
         </button>
+        </>}
       </div>
-      <div className={css.dots}>
+      {count > 1 && <div className={css.dots}>
         {banners.map((slide, i) => (
           <button
             key={slide.id}
@@ -132,8 +136,8 @@ export default function HeroCarousel({ banners }: { banners: HeroBanner[] }) {
             onClick={() => go(i)}
           />
         ))}
-      </div>
-      <p className={css.srOnly} aria-live="polite">
+      </div>}
+      <p className={css.srOnly} aria-live={paused || reduceMotion ? 'polite' : 'off'}>
         {`Банер ${index + 1} з ${count}`}
       </p>
     </section>

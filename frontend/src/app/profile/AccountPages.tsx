@@ -85,7 +85,7 @@ export function MyOrders() {
 export function Wishlist() {
   const user=useAuthStore(state=>state.user);
   const desktop=useDesktop();
-  const {query,items,controls}=useAccountList('favorites',catalogPageSize(desktop),fetchFavorites);
+  const {query,items,controls}=useAccountList('favorites',catalogPageSize,fetchFavorites);
   const [selected,setSelected]=useState<Product|null>(null);
   const [startWithReviews,setStartWithReviews]=useState(false);
   const [added,setAdded]=useState('');

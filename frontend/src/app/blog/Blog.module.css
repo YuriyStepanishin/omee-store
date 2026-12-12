@@ -23,10 +23,13 @@
 .card .mediaDate{display:block;margin:0 0 12px;}
 
 @media (min-width: 1200px) {
-  .page { width: min(96%, 1920px); }
+  .page { width: var(--desktop-width); }
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1200px) {
-  .page h1 { font-size: 32px; margin-bottom: 16px; }
+  .page { margin-block: 40px 52px; min-width: 0; }
+  .page h1 { font-size: var(--page-title); line-height: 1.3; letter-spacing: -.025em; margin-bottom: 16px; }
+  .intro { font-size: 16px; }
+  .grid { gap: 16px; }
 }

@@ -222,7 +222,7 @@ export default function App() {
       setCatalogPage(1);
     }
   }, [restored, filterKey]);
-  const pageSize = catalogPageSize(desktop);
+  const pageSize = catalogPageSize;
   const catalogFilters = [
     pageSize,
     category,

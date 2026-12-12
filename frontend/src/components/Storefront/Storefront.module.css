@@ -973,7 +973,7 @@
 
 @media (min-width: 1200px) {
   .container {
-    width: min(96%, 1920px);
+    width: var(--desktop-width);
   }
 }
 
@@ -1042,6 +1042,7 @@
 @media (min-width: 1200px) {
   .hero-placeholder { width: min(80%, 1536px); }
   .section { padding-block: 46px; }
-  .section__title { font-size: 32px; margin-bottom: 14px; }
-  .catalog-search input, .catalog-search .catalog-search-submit { min-height: 40px; font-size: 14px; }
+  .section__title { font-size: var(--page-title); margin-bottom: 14px; }
+  .catalog-search input, .catalog-search .catalog-search-submit { min-height: var(--control-height); font-size: 14px; }
+  .catalog-search, .catalog-filters { min-width: 0; max-width: 100%; }
 }

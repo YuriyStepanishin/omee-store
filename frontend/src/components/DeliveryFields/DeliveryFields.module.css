@@ -101,3 +101,7 @@
 .options li:is(:hover, [data-active='true'], [aria-selected='true']) {
   background: var(--color-primary-soft);
 }
+
+@media (min-width: 1200px) {
+  .fields input:not([type=checkbox],[type=radio]), .fields select { min-width: 0; max-width: 100%; min-height: var(--control-height); padding: 8px 12px; font-size: 14px; line-height: 1.5; border-radius: var(--control-radius); }
+}

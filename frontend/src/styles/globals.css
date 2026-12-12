@@ -19,6 +19,12 @@ button,a,input,select,textarea{touch-action:manipulation;}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}*,*::before,*::after{animation:none!important;transition:none!important;}}
 
 @media (min-width: 1200px) {
+  :root {
+    --desktop-width: min(96%, 1536px);
+    --control-radius: 12px;
+    --control-height: 42px;
+    --page-title: 32px;
+  }
   html { font-size: 15px; scroll-padding-top: 80px; }
   body { font-size: 15px; line-height: 1.55; }
 }
