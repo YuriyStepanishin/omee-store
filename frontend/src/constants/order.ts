@@ -18,6 +18,12 @@ export const paymentStatusLabels = {
 } as const;
 export type PaymentStatus = keyof typeof paymentStatusLabels;
 
+export function paymentState(order: {paymentStatus: PaymentStatus; paymentMethod: string; deliveryMethod: string; status: string}) {
+  if (order.paymentStatus === 'UNCONFIRMED' && order.paymentMethod === 'on_receipt' &&
+      order.deliveryMethod.startsWith('nova_poshta:') && order.status !== 'CANCELED') return 'Очікується післяплата';
+  return paymentStatusLabels[order.paymentStatus];
+}
+
 export const paymentMethodLabels = {
   on_confirmation: 'Уточнюється після оформлення',
   on_receipt: 'При отриманні',
@@ -26,6 +32,7 @@ export const paymentMethodLabels = {
 export type PaymentMethod = keyof typeof paymentMethodLabels;
 
 export function paymentMethodLabel(method: string) {
+  if (method === 'liqpay') return 'Онлайн через LiqPay';
   return paymentMethodLabels[method as PaymentMethod] ?? 'Уточнюється';
 }
 

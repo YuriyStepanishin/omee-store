@@ -1,0 +1,70 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+  margin: 24px 0;
+  scroll-margin-top: 100px;
+}
+@media (min-width: 768px) { .grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media (min-width: 1200px) { .grid { grid-template-columns: repeat(6,minmax(0,1fr)); } }
+.cell { min-width: 0; }
+.tile {
+  position: relative;
+  aspect-ratio: 9/16;
+  overflow: clip;
+  border-radius: 8px;
+  background: #242120;
+  transition: transform .2s ease;
+}
+.tile[data-expanded="true"] {
+  transform: scale(1.5);
+  z-index: 5;
+  box-shadow: 0 8px 30px #0006;
+}
+.media { width: 100%; height: 100%; object-fit: cover; border: 0; }
+/* Crop Instagram's profile bar and center its media inside the vertical card. */
+.tile iframe[data-kind] {
+  position: absolute;
+  top: -61px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 154%;
+  max-width: none;
+  height: calc(100% + 360px);
+  border: 0;
+}
+.tile:has(.photoWindow) { display: grid; align-items: center; }
+.photoWindow {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  overflow: clip;
+}
+.tile iframe[data-kind="p"] {
+  width: 100%;
+  height: calc(100% + 54px);
+  top: -54px;
+  left: 0;
+  transform: none;
+}
+.photo, img.media { width: 100%; height: 100%; object-fit: contain; }
+.tile a, .tile button {
+  position: absolute;
+  right: 7px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 42%);
+  backdrop-filter: blur(6px);
+  color: white;
+  font-size: 12px;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+}
+.tile a { bottom: 8px; }
+.tile button { top: 7px; font-size: 18px; line-height: 1; }
+.tile :is(a,button):is(:hover,:focus-visible) { background: #000c; }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }

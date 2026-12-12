@@ -42,6 +42,54 @@
   font-weight: 600;
 }
 
+.brandMenu { position: relative; }
+.brandMenu > button {
+  display: flex; align-items: center; gap: 9px; min-height: 44px;
+  font: inherit; font-weight: 600; color: inherit; cursor: pointer;
+}
+.brandMenu > button::after {
+  content: ''; width: 6px; height: 6px; border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+}
+.brandMenu > button[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+.brandMenu > button { background: transparent; border: 0; padding: 0; }
+.brandList {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  width: 570px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 3px 10px; padding: 18px; background: var(--color-surface); color: var(--color-text);
+  border: 1px solid var(--color-border); border-radius: 18px;
+  box-shadow: 0 16px 45px rgb(35 24 17 / 17%); max-height: 70dvh; overflow: auto;
+}
+.brandList strong {
+  grid-column: 1/-1; margin: 0 10px 8px; padding-bottom: 12px;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--color-muted); border-bottom: 1px solid var(--color-border);
+}
+.nav .brandList a {
+  font-size: 14px; padding: 8px 10px; border: 0; border-radius: 10px;
+  overflow-wrap: anywhere; transition: background var(--transition);
+}
+.nav .brandList a:is(:hover,:focus-visible) { background: var(--color-bg-alt); }
+.nav .sale { background: #982c40; color: white; padding: 0 14px; border-radius: 18px; min-height: 32px; font-weight: 700; }
+@media (min-width:1100px) {
+  .header .container { width: min(97%, 1920px); }
+  .inner { gap: clamp(8px,1vw,24px); min-height: 74px; }
+  .logo { --brand-logo-width: clamp(100px,10vw,160px); flex: none; }
+  .header .nav {
+    flex: 1; justify-content: space-evenly; white-space: nowrap;
+    gap: clamp(8px,1.05vw,24px); font-size: clamp(12px,1.03vw,16px);
+  }
+  .nav .brandList { white-space: normal; }
+  .header .actions { gap: 0; }
+  .header .actions > *, .header .adminLink { min-width: clamp(34px,3vw,46px); }
+  .actions .themeToggle { border: none; padding: 0; }
+  .actions > *:hover, .nav .adminLink:hover { background: color-mix(in srgb,currentColor 9%,transparent); }
+}
+@media (max-width:1099px) {
+  .brandMenu > button { width: 100%; padding-inline: 12px; justify-content: space-between; }
+  .brandList strong { display: none; }
+  .brandList { position: static; transform: none; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 4px; gap: 0; box-shadow: none; border-radius: 12px; max-height: none; }
+}
 .nav a:hover {
   border-bottom-color: currentColor;
 }
@@ -55,7 +103,6 @@
   display: none;
 }
 
-.nav .mobileOnly,
 .mobileAccount,
 .mobileActions,
 .menu {
@@ -69,34 +116,10 @@
   font-size: 0.8125rem;
 }
 
-.profileLink {
-  display: block;
-  max-width: 140px;
-  min-height: 44px;
-  padding-block: 11px;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+.profileLink { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 10px; }
 .actions a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-.catalogButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 10px 18px;
-  border-radius: 14px;
-  background: var(--color-chrome-accent);
-  color: var(--color-chrome-on-accent);
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .accountShortcut,
@@ -166,33 +189,8 @@
   background: transparent;
 }
 
-@media (min-width: 768px) and (max-width: 1199px) {
-  .inner {
-    flex-wrap: wrap;
-    gap: 2px 20px;
-    min-height: 0;
-    padding: 8px 0 4px;
-  }
 
-  .nav {
-    order: 1;
-    justify-content: center;
-    width: 100%;
-    gap: 24px;
-  }
-}
-
-@media (min-width: 1200px) {
-  .nav .adminLink {
-    gap: 8px;
-  }
-
-  .adminLink span {
-    display: inline;
-  }
-}
-
-@media (max-width: 767px) {
+@media (max-width: 1099px) {
   .container {
     width: calc(100% - 32px);
   }
@@ -211,7 +209,6 @@
     display: inline-flex;
   }
 
-  .catalogButton,
   .actions,
   .nav {
     display: none;
@@ -243,10 +240,6 @@
 
   .adminLink span {
     display: inline;
-  }
-
-  .nav .mobileOnly {
-    display: inline-flex;
   }
 
   .mobileAccount {
@@ -298,9 +291,15 @@
 
 @media (min-width: 1200px) {
   .header .container { width: min(96%, 1920px); }
-  .inner { flex-wrap: wrap; gap: 8px clamp(8px, 1vw, 20px); }
+
 }
 
 @media (min-width: 1200px) {
   .container { width: min(96%, 1920px); }
+}
+
+@media (min-width: 1200px) {
+  .header .inner { min-height: 63px; }
+  .header .logo { --brand-logo-width: clamp(100px, 9vw, 132px); }
+  .header .nav { font-size: clamp(12px, 1vw, 15px); }
 }

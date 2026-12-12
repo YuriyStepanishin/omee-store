@@ -80,9 +80,11 @@ export function createDeliveryService({
         WarehouseStatus: 'Working',
       }, signal);
       for (const row of rows) {
-        if (!row.Ref || !row.Description || row.WarehouseStatus === 'Closed') continue;
+        if (!row.Ref || !row.Description || row.WarehouseStatus === 'Closed' ||
+            (row.CityRef && row.CityRef.toLowerCase() !== cityRef.toLowerCase())) continue;
         points.set(row.Ref, {
           id: row.Ref,
+          city: row.CityDescription,
           label: row.Description,
           number: String(row.Number ?? ''),
           locker: /postomat|locker/i.test(row.CategoryOfWarehouse ?? '') || /поштомат/i.test(row.Description),
@@ -132,6 +134,22 @@ export function createDeliveryService({
     return data.result;
   }
   return {
+    async checkWarehouse(cityRef,pointRef,locker) {
+      if (!novaPoshtaKey) throw fail('Не налаштовано ключ Нової пошти.');
+      const points=await getNovaPoshtaWarehouses(cityRef);
+      if(!points.some(p=>p.id===pointRef && p.locker===locker))
+        throw fail('Перевірте місто та пункт Нової пошти.',409);
+    },
+    async verifyNovaPoshta({cityRef,pointRef,type},customer) {
+      if (!novaPoshtaKey) throw fail('Довідник недоступний. Введіть адресу вручну.');
+      const points = await getNovaPoshtaWarehouses(cityRef);
+      const point = points.find(p => p.id === pointRef);
+      if (!point || point.locker !== (type === 'locker') ||
+          point.label.slice(0,300).trim() !== customer.address.trim() ||
+          (point.city && !customer.city.startsWith(point.city + ',') && customer.city !== point.city)) {
+        throw fail('Пункт Нової пошти змінився або не відповідає адресі. Оберіть його повторно.',409);
+      }
+    },
     status: () => ({
       nova_poshta: { configured: Boolean(novaPoshtaKey) },
       meest: { configured: true },
@@ -225,7 +243,7 @@ export function createDeliveryService({
             !q ||
             r.label.toLocaleLowerCase('uk').includes(q.toLocaleLowerCase('uk'))
         )
-        .slice(0, 100)
+        .slice(0, carrier === 'nova_poshta' && kind === 'points' ? undefined : 100)
         .map(r => ({ ...r, id: String(r.id) }));
       if (cache.size >= 200) cache.delete(cache.keys().next().value);
       cache.set(key, { until: Date.now() + 300000, value });

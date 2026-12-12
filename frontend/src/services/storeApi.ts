@@ -13,6 +13,7 @@ export const fetchStoreJournal = async () =>
   (await http.get<Pick<CatalogResponse, 'media' | 'blog'>>('/store-journal')).data;
 export const fetchStoreInfo = async () => (await http.get<Pick<CatalogResponse,'info'>>('/store-info')).data;
 export const checkoutOrder = async (payload: CheckoutPayload) => (await http.post<{
+    checkout?: {data:string;signature:string};
     orderId: string;
     status: string;
     amount: number;

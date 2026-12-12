@@ -62,13 +62,10 @@
 }
 .deliveryOptions {
   display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: auto;
-  grid-auto-columns: minmax(160px, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin: 28px 0 16px;
   padding: 0 0 6px;
-  overflow-x: auto;
   list-style: none;
 }
 .carrier {
@@ -86,11 +83,16 @@
 }
 .carrierLogoPanel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   height: 74px;
   padding: 12px;
-  border-radius: 12px;
-  background: #fff;
+}
+:global([data-theme='dark']) .pickup .carrierLogo {
+  filter: invert(1);
+}
+:global([data-theme='dark']) .carrier:not(.pickup) .carrierLogo {
+  filter: brightness(1.55);
 }
 .carrierLogoPanel .carrierLogo {
   width: min(100%, 176px);
@@ -99,11 +101,12 @@
 }
 @media (max-width: 1199px) {
   .deliveryOptions {
-    gap: 12px;
-    margin-bottom: 12px;
+    gap: clamp(6px, 1.6vw, 12px);
+    max-width: 716px;
+    margin: 16px auto 12px;
   }
   .carrier {
-    padding: 16px;
+    padding: 12px 8px;
   }
 }
 
@@ -123,6 +126,28 @@
 .pickup .carrierLogoPanel .carrierLogo {
   width: min(100%, 105px);
   height: 70px;
+}
+
+@media (max-width: 767px) {
+  .carrier {
+    padding: 8px 4px;
+    border-radius: 14px;
+    overflow-wrap: anywhere;
+  }
+  .carrierLogoPanel, .pickup .carrierLogoPanel {
+    padding: 0;
+    grid-template-rows: minmax(0, 1fr);
+    height: clamp(50px, 15vw, 70px);
+  }
+  .carrierLogoPanel .carrierLogo, .pickup .carrierLogoPanel .carrierLogo {
+    height: 100%;
+    min-width: 0;
+  }
+  .carrier p {
+    margin-top: 6px;
+    font-size: clamp(11px, 3vw, 13px);
+    line-height: 1.4;
+  }
 }
 
 .pickupButton {
@@ -201,5 +226,22 @@
 @media (min-width: 1200px) {
   .page { width: min(96%, 1920px); }
   .page > p { max-width: 78ch; }
-  .delivery { max-width: 100%; }
+  .delivery {
+    display: grid;
+    grid-template-columns: minmax(0, min(58%, 716px)) minmax(0, 1fr);
+    column-gap: clamp(24px, 3vw, 56px);
+    align-items: center;
+    max-width: 100%;
+    margin-bottom: 24px;
+  }
+  .deliveryTitle, .delivery > p:first-of-type { grid-column: 1 / -1; }
+  .deliveryOptions { margin: 0; padding: 0; overflow: visible; }
+  .carrier { padding: 14px 10px; }
+  .carrierLogoPanel { padding: 6px; }
+  .carrier p { margin-top: 6px; line-height: 1.45; }
+  .delivery > p:last-child { margin: 0; max-width: 62ch; line-height: 1.65; }
+}
+
+@media (min-width: 1200px) {
+  .page h1 { font-size: 32px; }
 }

@@ -111,3 +111,17 @@ test('checkout saves trusted account ownership and immutable product names with 
   await createOrder({connect:async()=>client},payload);
   assert.equal(calls.find(call=>call.sql.startsWith('INSERT INTO orders')).args[8],null);
 });
+
+test('wishlist uses the selected device limit and returns the filtered count', async () => {
+  for (const limit of [24, 25]) {
+    const repo = accountRepository({query: async (sql, args) => {
+      assert.match(sql, /LIMIT \$3 OFFSET \$2/);
+      assert.deepEqual(args, [userId, limit * 2, limit]);
+      return {rows:[{id:productId,price:'50',oldPrice:null,total_rows:51}]};
+    }});
+    const result = await repo.favorites(userId, 3, limit);
+    assert.equal(result.total, 51);
+    assert.equal(result.limit, limit);
+    assert.equal(result.items[0].total_rows, undefined);
+  }
+});

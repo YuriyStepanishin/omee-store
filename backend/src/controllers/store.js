@@ -8,7 +8,7 @@ import {validateOrder} from '../validators/order.js';
 import {saveDemoOrder} from '../services/fileOrderStore.js';
 import {authService} from '../services/auth.js';
 import {cookies} from '../services/tokens.js';
-export function storeController(config,dataDir) {
+export function storeController(config,dataDir,directory) {
  async function readCatalog(preview=false,lightweight=false){
   const pool=getPool(config.databaseUrl);
   const started=Date.now();
@@ -56,7 +56,7 @@ export function storeController(config,dataDir) {
   res.json({products:await loadCartProducts(getPool(config.databaseUrl),ids)});
  },
  catalogFacets:async(req,res)=>res.json(config.mode==='demo'?{categories:[...new Set(catalog.products.map(p=>p.category).filter(Boolean))],brands:[...new Set(catalog.products.map(p=>p.brand).filter(Boolean))]}:await loadCatalogFacets(getPool(config.databaseUrl))),
- catalogPage:async(req,res)=>res.json(config.mode==='demo'?(()=>{const page=Math.max(1,Number(req.query.page)||1),limit=24;const products=catalog.products.filter(p=>(!req.query.search||p.title?.toLowerCase().includes(String(req.query.search).toLowerCase()))&&(!req.query.brand||p.brand===req.query.brand)&&(!req.query.category||p.category===req.query.category)&&(!req.query.line||p.audience===req.query.line));return {products:products.slice((page-1)*limit,page*limit),page,limit,total:products.length,pages:Math.ceil(products.length/limit)};})():await loadCatalogPage(getPool(config.databaseUrl),{page:req.query.page,limit:req.query.limit,search:req.query.search,brand:req.query.brand,category:req.query.category,line:req.query.line,sort:req.query.sort})),
+ catalogPage:async(req,res)=>res.json(config.mode==='demo'?(()=>{const page=Math.max(1,Number(req.query.page)||1),limit=24;const products=catalog.products.filter(p=>(!req.query.search||p.title?.toLowerCase().includes(String(req.query.search).toLowerCase()))&&(!req.query.brand||p.brand===req.query.brand)&&(!req.query.category||p.category===req.query.category)&&(!req.query.line||(req.query.line==='sale'?p.oldPrice>p.price||p.badges?.some(b=>b.label==='Акція'):req.query.line==='accessories'?/аксесуар|гребін|щітк|брашинг|hairbrush/i.test(p.category+' '+p.title):p.audience===req.query.line)));return {products:products.slice((page-1)*limit,page*limit),page,limit,total:products.length,pages:Math.ceil(products.length/limit)};})():await loadCatalogPage(getPool(config.databaseUrl),{page:req.query.page,limit:req.query.limit,search:req.query.search,brand:req.query.brand,category:req.query.category,line:req.query.line,sort:req.query.sort})),
  adminCatalog:async(req,res)=>res.json(await readCatalog(true)),
  product:async(req,res)=>{
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id))return res.status(400).json({message:'Некоректний ідентифікатор товару.'});
@@ -67,7 +67,7 @@ export function storeController(config,dataDir) {
  order:async(req,res)=>{
   let order;
   if(config.mode==='demo'){try{order=validateOrder(req.body);}catch(error){error.status=400;throw error;}await saveDemoOrder(order,dataDir);}
-  else {const pool=getPool(config.databaseUrl);const token=cookies(req).kss_access;const user=token?await authService(pool,config).me(token):null;order=await createOrder(pool,req.body,user?.id||null);}
-  res.status(201).json({orderId:order.orderId,status:order.status,amount:order.amount,message:'Замовлення збережено й очікує підтвердження. Кошти не списувалися.'});
+  else {const pool=getPool(config.databaseUrl);const token=cookies(req).kss_access;const user=token?await authService(pool,config).me(token):null;order=await createOrder(pool,req.body,user?.id||null,directory);}
+  res.set('Cache-Control','no-store').status(201).json({checkout:order.checkout,orderId:order.orderId,status:order.status,amount:order.amount,message:order.checkout?'Замовлення створено. Завершіть оплату у LiqPay.':'Замовлення збережено й очікує підтвердження. Кошти не списувалися.'});
  }
 };}

@@ -2,8 +2,7 @@
 import HeroCarousel from '@/components/HeroCarousel/HeroCarousel';
 import DeliveryInfo from '@/components/DeliveryInfo/DeliveryInfo';
 import Reviews from '@/components/Reviews/Reviews';
-import MediaPreview from '@/components/MediaPreview/MediaPreview';
-import MediaCredit from '@/components/MediaCredit/MediaCredit';
+import MediaGrid from '@/components/MediaPreview/MediaGrid';
 import ProductResults from '@/components/ProductResults/ProductResults';
 import ProductCard, {
   canAddProduct,
@@ -15,7 +14,7 @@ import {
 import ProductModal from '@/components/ProductModal/ProductModal';
 import Link from 'next/link';
 import { BRAND } from '@/constants/brand';
-import { PRODUCT_LINES, type ProductLine } from '@/constants/productLines';
+import { PRODUCT_LINES } from '@/constants/productLines';
 
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -30,8 +29,11 @@ import {
 } from '@/services/storeApi';
 import { useCart } from '@/hooks/useCart';
 import { useDesktop } from '@/hooks/useDesktop';
-import { pageNumbers } from '@/utils/pagination';
+import { catalogPageSize } from '@/utils/pagination';
+import Pagination, { ArticleGrid } from './Pagination';
 import css from './Storefront.module.css';
+const catalogLines = [...PRODUCT_LINES, {id:'accessories',label:'Аксесуари'}, {id:'sale',label:'Акції'}] as const;
+type ProductLine = typeof catalogLines[number]['id'];
 const cx = (value: string) =>
   value
     .split(' ')
@@ -55,7 +57,8 @@ function CatalogFilter({
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
 }) {
-  const currentLabel = options.find(option => option.value === value)?.label ?? value;
+  const currentLabel =
+    options.find(option => option.value === value)?.label ?? value;
   const rowContents = (
     <>
       <span>{label}</span>
@@ -97,7 +100,9 @@ function CatalogFilter({
           onChange={event => onChange(event.target.value)}
         >
           {options.map(option => (
-            <option key={option.value} value={option.value}>{option.label}</option>
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
           ))}
         </select>
       </label>
@@ -105,41 +110,6 @@ function CatalogFilter({
   );
 }
 
-function NumberedPagination({
-  page,
-  pageCount,
-  label,
-  onChange,
-}: {
-  page: number;
-  pageCount: number;
-  label: string;
-  onChange: (page: number) => void;
-}) {
-  if (pageCount < 2) return null;
-  return (
-    <nav className={cx('numbered-pagination')} aria-label={label}>
-      <span aria-hidden="true">Сторінка</span>
-      {pageNumbers(page, pageCount).map((number, index) =>
-        number === 'gap' ? (
-          <span key={`gap-${index}`} aria-hidden="true">
-            …
-          </span>
-        ) : (
-          <button
-            key={number}
-            type="button"
-            aria-label={`Сторінка ${number}`}
-            aria-current={number === page ? 'page' : undefined}
-            onClick={() => onChange(number)}
-          >
-            {number}
-          </button>
-        )
-      )}
-    </nav>
-  );
-}
 import type { Product } from '@/types/store';
 export default function App() {
   const banners = useQuery({
@@ -162,12 +132,15 @@ export default function App() {
       setJournalRequested(true);
       return;
     }
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        setJournalRequested(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: '160px 0px' });
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          setJournalRequested(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '160px 0px' }
+    );
     observer.observe(section);
     return () => observer.disconnect();
   }, []);
@@ -184,7 +157,9 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const catalogSection = useRef<HTMLElement>(null);
-  const searchScrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const searchScrollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
   const [searchSubmissions, setSearchSubmissions] = useState(0);
   useEffect(() => () => clearTimeout(searchScrollTimer.current), []);
   const facets = useQuery({
@@ -201,10 +176,55 @@ export default function App() {
     const id = setTimeout(() => setDebouncedSearch(search.trim()), 300);
     return () => clearTimeout(id);
   }, [search]);
+  const [restored, setRestored] = useState(false);
+  const filterKey = JSON.stringify([
+    category,
+    brand,
+    line,
+    debouncedSearch,
+    catalogSort,
+  ]);
+  const previousFilters = useRef(filterKey);
   useEffect(() => {
-    setCatalogPage(1);
-  }, [category, brand, line, debouncedSearch, catalogSort]);
+    function navigateCatalog() {
+      const [target, key, value] = location.hash.split('/');
+      if (target && target !== '#catalog') return;
+      const selected = catalogLines.find(item => item.id === key);
+      if (key && !selected && key !== 'all' && !(key === 'brand' && value)) return;
+      let name = 'all';
+      if (key === 'brand') {
+        try { name = decodeURIComponent(value); } catch { return; }
+      }
+      clearTimeout(searchScrollTimer.current);
+      setBrand(name);
+      setLine(selected?.id ?? 'all');
+      setCategory('all');
+      setSearch('');
+      setDebouncedSearch('');
+      setCatalogPage(1);
+      setFiltersOpen(false);
+      setCatalogSort('newest');
+      if (target) requestAnimationFrame(() => catalogSection.current?.scrollIntoView({block:'start'}));
+    }
+    navigateCatalog();
+    setRestored(true);
+    window.addEventListener('hashchange', navigateCatalog);
+    window.addEventListener('omee-catalog', navigateCatalog);
+    return () => {
+      window.removeEventListener('hashchange', navigateCatalog);
+      window.removeEventListener('omee-catalog', navigateCatalog);
+    };
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    if (previousFilters.current !== filterKey) {
+      previousFilters.current = filterKey;
+      setCatalogPage(1);
+    }
+  }, [restored, filterKey]);
+  const pageSize = catalogPageSize(desktop);
   const catalogFilters = [
+    pageSize,
     category,
     brand,
     line,
@@ -212,7 +232,7 @@ export default function App() {
     catalogSort,
   ] as const;
   const catalogParams = {
-    limit: 24,
+    limit: pageSize,
     category: category === 'all' ? '' : category,
     brand: brand === 'all' ? '' : brand,
     line: line === 'all' ? undefined : line,
@@ -221,14 +241,15 @@ export default function App() {
   };
   const desktopCatalog = useQuery<CatalogPageResponse>({
     queryKey: ['catalog', 'page', catalogPage, ...catalogFilters],
-    enabled: desktop,
+    enabled: restored && desktop,
     placeholderData: (previous, query) =>
       catalogFilters.every(
         (filter, index) => filter === query?.queryKey[index + 3]
       )
         ? previous
         : undefined,
-    queryFn: ({ signal }) => fetchCatalogPage({ ...catalogParams, page: catalogPage }, signal),
+    queryFn: ({ signal }) =>
+      fetchCatalogPage({ ...catalogParams, page: catalogPage }, signal),
     staleTime: 60_000,
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
@@ -236,22 +257,32 @@ export default function App() {
   });
   const mobileCatalog = useInfiniteQuery({
     queryKey: ['catalog', 'page', 'mobile', ...catalogFilters],
-    enabled: !desktop,
+    enabled: restored && !desktop,
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => fetchCatalogPage({ ...catalogParams, page: pageParam }, signal),
-    getNextPageParam: last => last.page < last.pages ? last.page + 1 : undefined,
+    queryFn: ({ pageParam, signal }) =>
+      fetchCatalogPage({ ...catalogParams, page: pageParam }, signal),
+    getNextPageParam: last =>
+      last.page < last.pages ? last.page + 1 : undefined,
     staleTime: 60_000,
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
     retry: 1,
   });
   const pageQuery = desktop ? desktopCatalog : mobileCatalog;
-  const catalogTotal = desktop ? desktopCatalog.data?.total : mobileCatalog.data?.pages[0]?.total;
+  const catalogTotal = desktop
+    ? desktopCatalog.data?.total
+    : mobileCatalog.data?.pages[0]?.total;
   useEffect(() => {
-    if (!desktop || !desktopCatalog.data || desktopCatalog.isPlaceholderData) return;
+    if (!desktop || !desktopCatalog.data || desktopCatalog.isPlaceholderData)
+      return;
     const lastPage = Math.max(1, desktopCatalog.data.pages);
     if (catalogPage > lastPage) setCatalogPage(lastPage);
-  }, [catalogPage, desktop, desktopCatalog.data, desktopCatalog.isPlaceholderData]);
+  }, [
+    catalogPage,
+    desktop,
+    desktopCatalog.data,
+    desktopCatalog.isPlaceholderData,
+  ]);
   const [busy, setBusy] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [initialVariantId, setInitialVariantId] = useState<string>();
@@ -269,9 +300,12 @@ export default function App() {
     retry: 1,
   });
   const [lastAdded, setLastAdded] = useState('');
-  const [cartNotice, setCartNotice] = useState('');
-  const [usefulColumns, setUsefulColumns] = useState(3);
-  const [usefulPage, setUsefulPage] = useState(0);
+  const [cartNotice, setCartNotice] = useState<{ message: string } | null>(null);
+  useEffect(() => {
+    if (!cartNotice) return;
+    const timer = window.setTimeout(() => setCartNotice(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [cartNotice]);
   const { items, addToCart, openCart } = useCart();
   const aboutParagraphs = (info?.description || '')
     .split(/\n\s*\n/)
@@ -283,38 +317,15 @@ export default function App() {
   );
   const aboutTagline =
     aboutParagraphs.length > 3 ? aboutParagraphs.at(-1) : null;
-  useEffect(() => {
-    const updateColumns = () =>
-      setUsefulColumns(
-        window.innerWidth >= 1200 ? 3 : window.innerWidth >= 768 ? 2 : 1
-      );
-    updateColumns();
-    window.addEventListener('resize', updateColumns);
-    return () => window.removeEventListener('resize', updateColumns);
-  }, []);
-  useEffect(() => {
-    setUsefulPage(0);
-  }, [usefulColumns]);
-  const usefulPageSize = usefulColumns * 2;
-  const usefulItems = [
-    ...(journal.data?.media ?? []).map(item => ({ type: 'media' as const, item })),
-    ...(journal.data?.blog ?? []).map(item => ({ type: 'article' as const, item })),
-  ];
-  const usefulPageCount = Math.ceil(usefulItems.length / usefulPageSize);
-  const currentUsefulPage = Math.min(
-    usefulPage,
-    Math.max(0, usefulPageCount - 1)
-  );
-  const visibleUsefulItems = usefulItems.slice(
-    currentUsefulPage * usefulPageSize,
-    (currentUsefulPage + 1) * usefulPageSize
-  );
-
   const visible = desktop
-    ? desktopCatalog.data?.products ?? []
-    : [...new Map(mobileCatalog.data?.pages.flatMap(page =>
-        page.products.map(product => [product.id, product] as const)
-      )).values()];
+    ? (desktopCatalog.data?.products ?? [])
+    : [
+        ...new Map(
+          mobileCatalog.data?.pages.flatMap(page =>
+            page.products.map(product => [product.id, product] as const)
+          )
+        ).values(),
+      ];
   function addProduct(product: Product, sourceProductId?: string) {
     const variants = availableVariants(product);
     const variant = sourceProductId
@@ -327,89 +338,45 @@ export default function App() {
     const current =
       items.find(item => item.productId === cartProductId)?.qty || 0;
     if (current >= Math.min(99, chosen.stock ?? 99)) {
-      setCartNotice(
-        'У кошику вже максимальна доступна кількість цього товару.'
-      );
+      setCartNotice({ message: 'У кошику вже максимальна доступна кількість цього товару.' });
       return;
     }
     addToCart(cartProductId);
     setLastAdded(product.id);
-    setCartNotice(product.title + ' — додано до кошика.');
+    setCartNotice({ message: product.title + ' — додано до кошика.' });
   }
+  const modalOpen = selectedProduct && fullProduct?.id === selectedProduct.id && !productError;
+  const notice = cartNotice && (
+    <div className={cx('cart-notice')}>
+      <div role="status">{cartNotice.message}</div>
+      <button
+        type="button"
+        className={cx('cart-notice-link')}
+        onClick={() => {
+          setCartNotice(null);
+          setSelectedProduct(null);
+          openCart();
+        }}
+      >
+        Переглянути кошик →
+      </button>
+      <button
+        type="button"
+        className={cx('cart-notice-close')}
+        aria-label="Закрити повідомлення кошика"
+        onClick={() => setCartNotice(null)}
+      >
+        ×
+      </button>
+    </div>
+  );
   return (
     <>
+      {!modalOpen && notice}
       <main>
-        {cartNotice && (
-          <div className={cx('cart-notice')} role="status" aria-live="polite">
-            {cartNotice}{' '}
-            <button
-              type="button"
-              className={cx('cart-notice-link')}
-              onClick={openCart}
-            >
-              Переглянути кошик →
-            </button>
-          </div>
-        )}
         {info?.announcement && (
           <div className={cx('announcement')}>{info.announcement}</div>
         )}
-        <form
-          className={cx('container catalog-search')}
-          role="search"
-          aria-label="Пошук у каталозі"
-          onSubmit={event => {
-            event.preventDefault();
-            const query = search.trim();
-            if (query) {
-              setCategory('all');
-              setBrand('all');
-              setLine('all');
-            }
-            setDebouncedSearch(query);
-            setCatalogPage(1);
-            clearTimeout(searchScrollTimer.current);
-            const showResults = () => {
-              catalogSection.current?.focus({ preventScroll: true });
-              catalogSection.current?.scrollIntoView({ block: 'start' });
-            };
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-              showResults();
-            } else {
-              setSearchSubmissions(count => count + 1);
-              // Let the stars spread before scrolling the search bar out of view.
-              searchScrollTimer.current = setTimeout(showResults, 360);
-            }
-          }}
-        >
-          <div className={cx('catalog-search-field')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <circle cx="10.5" cy="10.5" r="5.5" />
-              <path d="m14.5 14.5 5 5" />
-            </svg>
-            <input
-              type="search"
-              aria-label="Пошук за назвою або артикулом"
-              placeholder="Я шукаю"
-              enterKeyHint="search"
-              value={search}
-              onChange={event => {
-                clearTimeout(searchScrollTimer.current);
-                setSearch(event.target.value);
-              }}
-            />
-          </div>
-          <div className={cx('catalog-search-button')}>
-            <button type="submit" className={cx('catalog-search-submit')}>
-              Знайти
-            </button>
-            {searchSubmissions > 0 && (
-              <span key={searchSubmissions} className={cx('search-stars')} aria-hidden="true">
-                {Array.from({ length: 6 }, (_, index) => <span key={index} />)}
-              </span>
-            )}
-          </div>
-        </form>
         {banners.isPending ? (
           <div className={cx('hero-placeholder')} aria-hidden="true" />
         ) : (
@@ -423,8 +390,77 @@ export default function App() {
           tabIndex={-1}
         >
           <div className={cx('container')}>
-            <h2 className={cx('section__title')} id="catalog-heading">Каталог</h2>
-            <section className={cx('catalog-filters')} aria-label="Фільтри каталогу">
+            <h2 className={cx('section__title')} id="catalog-heading">
+              {brand !== 'all' ? brand : catalogLines.find(item => item.id === line)?.label ?? 'Каталог'}
+            </h2>
+            <section
+              className={cx('catalog-filters')}
+              aria-label="Фільтри каталогу"
+            >
+              <form
+                className={cx('catalog-search')}
+                role="search"
+                aria-label="Пошук у каталозі"
+                onSubmit={event => {
+                  event.preventDefault();
+                  const query = search.trim();
+                  if (query) {
+                    setCategory('all');
+                    setBrand('all');
+                    setLine('all');
+                  }
+                  setDebouncedSearch(query);
+                  setCatalogPage(1);
+                  clearTimeout(searchScrollTimer.current);
+                  const showResults = () => {
+                    catalogSection.current?.focus({ preventScroll: true });
+                    catalogSection.current?.scrollIntoView({ block: 'start' });
+                  };
+                  if (
+                    window.matchMedia('(prefers-reduced-motion: reduce)')
+                      .matches
+                  ) {
+                    showResults();
+                  } else {
+                    setSearchSubmissions(count => count + 1);
+                    searchScrollTimer.current = setTimeout(showResults, 360);
+                  }
+                }}
+              >
+                <div className={cx('catalog-search-field')}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <circle cx="10.5" cy="10.5" r="5.5" />
+                    <path d="m14.5 14.5 5 5" />
+                  </svg>
+                  <input
+                    type="search"
+                    aria-label="Пошук за назвою або артикулом"
+                    placeholder="Я шукаю"
+                    enterKeyHint="search"
+                    value={search}
+                    onChange={event => {
+                      clearTimeout(searchScrollTimer.current);
+                      setSearch(event.target.value);
+                    }}
+                  />
+                </div>
+                <div className={cx('catalog-search-button')}>
+                  <button type="submit" className={cx('catalog-search-submit')}>
+                    Знайти
+                  </button>
+                  {searchSubmissions > 0 && (
+                    <span
+                      key={searchSubmissions}
+                      className={cx('search-stars')}
+                      aria-hidden="true"
+                    >
+                      {Array.from({ length: 6 }, (_, index) => (
+                        <span key={index} />
+                      ))}
+                    </span>
+                  )}
+                </div>
+              </form>
               <div className={cx('catalog-filter-header')}>
                 <button
                   type="button"
@@ -438,14 +474,25 @@ export default function App() {
                     <path d="M3 15h4M10 8h4M17 13h4" strokeWidth="3" />
                   </svg>
                   Фільтри
-                  <span className={cx('catalog-filter-arrow')} aria-hidden="true" />
+                  <span
+                    className={cx('catalog-filter-arrow')}
+                    aria-hidden="true"
+                  />
                 </button>
               </div>
-              <div id="catalog-filter-options" hidden={!filtersOpen}>
-                <div className={cx('product-lines')} role="group" aria-label="Лінійка товарів">
+              <div
+                className={cx('catalog-filter-options-panel')}
+                id="catalog-filter-options"
+                hidden={!filtersOpen}
+              >
+                <div
+                  className={cx('product-lines')}
+                  role="group"
+                  aria-label="Лінійка товарів"
+                >
                   {[
                     { id: 'all', label: 'Усі товари' } as const,
-                    ...PRODUCT_LINES,
+                    ...catalogLines,
                   ].map(item => (
                     <button
                       key={item.id}
@@ -462,7 +509,9 @@ export default function App() {
                     </button>
                   ))}
                 </div>
-                {facets.isPending && <p role="status">Завантаження фільтрів…</p>}
+                {facets.isPending && (
+                  <p role="status">Завантаження фільтрів…</p>
+                )}
                 {facets.isError && (
                   <p role="alert">
                     Не вдалося завантажити бренди й категорії.{' '}
@@ -476,7 +525,10 @@ export default function App() {
                   value={brand}
                   options={[
                     { value: 'all', label: 'Усі бренди' },
-                    ...(facets.data?.brands ?? []).map(name => ({ value: name, label: name })),
+                    ...(facets.data?.brands ?? []).map(name => ({
+                      value: name,
+                      label: name,
+                    })),
                   ]}
                   onChange={setBrand}
                 />
@@ -485,7 +537,10 @@ export default function App() {
                   value={category}
                   options={[
                     { value: 'all', label: 'Усі категорії' },
-                    ...(facets.data?.categories ?? []).map(name => ({ value: name, label: name })),
+                    ...(facets.data?.categories ?? []).map(name => ({
+                      value: name,
+                      label: name,
+                    })),
                   ]}
                   onChange={setCategory}
                 />
@@ -521,7 +576,9 @@ export default function App() {
               <>
                 <p role="status">Завантаження товарів…</p>
                 <div className={cx('catalog-placeholder')} aria-hidden="true">
-                  {Array.from({ length: 4 }, (_, index) => <span key={index} />)}
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <span key={index} />
+                  ))}
                 </div>
               </>
             )}
@@ -561,55 +618,56 @@ export default function App() {
                 )}
               />
             )}
-            {desktop && (
-              <NumberedPagination
-                page={catalogPage}
-                pageCount={desktopCatalog.data?.pages ?? 0}
-                label="Сторінки каталогу"
-                onChange={page => {
-                  setCatalogPage(page);
-                  catalogSection.current?.scrollIntoView({ block: 'start' });
-                }}
-              />
-            )}
-            {!desktop && mobileCatalog.hasNextPage && (
-              <button
-                type="button"
-                className={cx('btn btn--ghost')}
-                disabled={pageQuery.isFetching}
-                onClick={() => void mobileCatalog.fetchNextPage()}
-              >
-                Показати ще{' '}
-                {Math.min(
-                  24,
-                  Math.max(
-                    0,
-                    (catalogTotal ?? 0) - visible.length
-                  )
-                )}
-              </button>
-            )}
-            {pageQuery.isSuccess && !pageQuery.isFetching && !visible.length && (
-              <p role="status">
-                {catalogTotal === 0 &&
-                category === 'all' &&
-                brand === 'all' &&
-                line === 'all' &&
-                !debouncedSearch
-                  ? 'Каталог наповнюється. Товари з’являться після публікації.'
-                  : 'Товарів за цим запитом немає.'}
-              </p>
-            )}
+            <Pagination
+              label="Сторінки каталогу"
+              total={catalogTotal ?? 0}
+              size={pageSize}
+              page={
+                desktop ? catalogPage : (mobileCatalog.data?.pages.length ?? 1)
+              }
+              shown={visible.length}
+              busy={pageQuery.isFetching}
+              onChange={next => {
+                if (!desktop) {
+                  if (mobileCatalog.hasNextPage)
+                    void mobileCatalog.fetchNextPage();
+                  return;
+                }
+                setCatalogPage(next);
+                catalogSection.current?.scrollIntoView({ block: 'start' });
+              }}
+            />
+            {pageQuery.isSuccess &&
+              !pageQuery.isFetching &&
+              !visible.length && (
+                <p role="status">
+                  {(line === 'sale' || line === 'accessories') && brand === 'all' && category === 'all' && !debouncedSearch
+                    ? <>{line === 'sale' ? 'Зараз немає акційних товарів.' : 'Аксесуарів поки немає.'} <a href="/#catalog/all"><u>Усі товари</u></a></>
+                    : catalogTotal === 0 &&
+                  category === 'all' &&
+                  brand === 'all' &&
+                  line === 'all' &&
+                  !debouncedSearch
+                    ? 'Каталог наповнюється. Товари з’являться після публікації.'
+                    : 'Товарів за цим запитом немає.'}
+                </p>
+              )}
           </div>
         </section>
-        <section ref={journalSection} className={cx('section section--alt')} id="media">
+        <section
+          ref={journalSection}
+          className={cx('section section--alt')}
+          id="media"
+        >
           <div className={cx('container')}>
             <Link href="/blog" className={cx('journal-title-link')}>
               <h2 className={cx('section__title')}>Наш журнал про корисне</h2>
             </Link>
             <p>Статті, відео, фото та поради з догляду за волоссям.</p>
 
-            {journalRequested && journal.isPending && <p role="status">Завантаження матеріалів…</p>}
+            {journalRequested && journal.isPending && (
+              <p role="status">Завантаження матеріалів…</p>
+            )}
             {journal.isError && (
               <p role="alert">
                 Не вдалося завантажити матеріали.{' '}
@@ -618,54 +676,24 @@ export default function App() {
                 </button>
               </p>
             )}
-            <ul className={cx('useful-grid')}>
-              {visibleUsefulItems.map(entry =>
-                entry.type === 'media' ? (
-                  <li
-                    key={`media-${entry.item.id}`}
-                    className={cx('media-card')}
-                  >
-                    <h3>{entry.item.title}</h3>
-                    <MediaPreview
-                      item={entry.item}
-                      className={cx('media-frame')}
-                    />
-                    {entry.item.source?.provider !== 'Instagram' && (
-                      <MediaCredit
-                        item={entry.item}
-                        className={cx('media-credit')}
-                      />
+            <MediaGrid items={journal.data?.media ?? []} />
+            <ArticleGrid as="ul" className={cx('useful-grid')}>
+              {journal.data?.blog?.map(article => (
+                <li className={cx('blog-card')} key={`article-${article.id}`}>
+                  <p className={cx('blog-card__date')}>{article.date}</p>
+                  <h3 className={cx('blog-card__title')}>
+                    {article.slug ? (
+                      <Link href={'/blog/' + article.slug}>
+                        {article.title}
+                      </Link>
+                    ) : (
+                      article.title
                     )}
-                  </li>
-                ) : (
-                  <li
-                    className={cx('blog-card')}
-                    key={`article-${entry.item.id}`}
-                  >
-                    <p className={cx('blog-card__date')}>{entry.item.date}</p>
-                    <h3 className={cx('blog-card__title')}>
-                      {entry.item.slug ? (
-                        <Link href={'/blog/' + entry.item.slug}>
-                          {entry.item.title}
-                        </Link>
-                      ) : (
-                        entry.item.title
-                      )}
-                    </h3>
-                    <p>{entry.item.excerpt}</p>
-                  </li>
-                )
-              )}
-            </ul>
-            <NumberedPagination
-              page={currentUsefulPage + 1}
-              pageCount={usefulPageCount}
-              label="Сторінки розділу Корисне"
-              onChange={page => {
-                setUsefulPage(page - 1);
-                journalSection.current?.scrollIntoView({ block: 'start' });
-              }}
-            />
+                  </h3>
+                  <p>{article.excerpt}</p>
+                </li>
+              ))}
+            </ArticleGrid>
           </div>
         </section>
         <section
@@ -705,9 +733,8 @@ export default function App() {
                 <article id="payment">
                   <h4>Оплата</h4>
                   <p>
-                    Наразі замовлення оформлюється з підтвердженням менеджером.
-                    Онлайн-оплата ще не підключена; кошти на сайті не
-                    списуються.
+                    Доступні способи оплати відображаються під час оформлення
+                    замовлення.
                   </p>
                 </article>
                 <article id="returns">
@@ -745,11 +772,10 @@ export default function App() {
           </button>
         </p>
       )}
-      {selectedProduct &&
-        fullProduct?.id === selectedProduct.id &&
-        !productError && (
+      {selectedProduct && modalOpen && (
           <ProductModal
             key={selectedProduct.id}
+            cartNotice={notice}
             initialVariantId={initialVariantId}
             startWithReviews={startWithReviews}
             product={

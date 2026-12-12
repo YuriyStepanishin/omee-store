@@ -1,3 +1,5 @@
+import {createDeliveryService} from './services/delivery.js';
+import {liqpayRoutes} from './routes/liqpay.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -25,11 +27,13 @@ export function createApp(config=readEnv()) {
  app.use('/api/account',accountRoutes(config));
  app.use('/api/reviews',reviewRoutes(config));
  app.use('/api/admin',(req,res,next)=>{res.set('Cache-Control','no-store');next();});
- app.use('/api',adminRoutes(config));
+ app.use('/api',liqpayRoutes(config));
+ const directory=createDeliveryService();
+ app.use('/api',adminRoutes(config,directory));
  app.use('/api',catalogRoutes(config));
  app.use('/api',contentRoutes(config));
- app.use('/api',deliveryRoutes());
+ app.use('/api',deliveryRoutes(directory));
  app.use('/api',articleRoutes(config));
- app.use('/api',storeRoutes(config,resolve(dirname(fileURLToPath(import.meta.url)),'../data/orders')));
+ app.use('/api',storeRoutes(config,resolve(dirname(fileURLToPath(import.meta.url)),'../data/orders'),directory));
  app.use(notFound);app.use(errorHandler);return app;
 }

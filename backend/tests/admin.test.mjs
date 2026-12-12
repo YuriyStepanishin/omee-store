@@ -303,12 +303,20 @@ test('every new admin operation rejects guests and customers; ADMIN reads DB and
     const app = createApp(config);
     const cookie = 'kss_access=' + signSession({ id }, config).access;
     const operations = [
+      ['/admin/payments', 'GET'],
+      ['/admin/payments', 'PUT'],
+      ['/admin/payments/test', 'POST'],
       ['/admin/overview', 'GET'],
       ['/admin/customers', 'GET'],
       ['/admin/settings', 'GET'],
       ['/admin/settings/altegio', 'GET'],
+      ['/admin/settings/altegio/variants', 'GET'],
+      ['/admin/settings/altegio/100/sync', 'POST'],
       ['/admin/orders', 'GET'],
       ['/admin/orders/' + id, 'GET'],
+      ['/admin/orders/' + id + '/nova/senders', 'GET'],
+      ['/admin/orders/' + id + '/nova/quote', 'POST'],
+      ['/admin/orders/' + id + '/nova/issue', 'POST'],
       ['/admin/orders/' + id, 'PUT'],
       ['/admin/orders/' + id, 'DELETE'],
       ['/admin/articles', 'GET'],
@@ -334,6 +342,10 @@ test('every new admin operation rejects guests and customers; ADMIN reads DB and
     role = 'ADMIN';
     const invalidAltegioId = await request(app, '/api/admin/settings/altegio?productId=abc', cookie);
     assert.equal(invalidAltegioId.status, 400);
+    const stale = await request(app, '/api/admin/settings/altegio/100/sync', cookie, 'POST',
+      {variantId:id, expectedStock:5, expectedRemote:10});
+    assert.equal(stale.status,409);
+    assert.match(stale.body.message,/залишок OMEE змінився/);
     assert.equal(invalidAltegioId.cacheControl, 'no-store');
     const privateCatalog = await request(app, '/api/admin/catalog');
     assert.equal(privateCatalog.status, 401);
@@ -373,4 +385,66 @@ test('every new admin operation rejects guests and customers; ADMIN reads DB and
   } finally {
     await closePool();
   }
+});
+
+test('admin Nova Poshta API quotes, confirms and prevents a duplicate without network access', async t => {
+  const config = {
+    mode: 'postgres', databaseUrl: 'postgres://localhost/admin-test', origins: [],
+    accessSecret: 'a'.repeat(48), refreshSecret: 'b'.repeat(48),
+  };
+  const oldKey = process.env.NOVA_POSHTA_API_KEY;
+  process.env.NOVA_POSHTA_API_KEY = 'test-only';
+  t.after(async () => {
+    if (oldKey === undefined) delete process.env.NOVA_POSHTA_API_KEY;
+    else process.env.NOVA_POSHTA_API_KEY = oldKey;
+    await closePool();
+  });
+  const order = {
+    status: 'PROCESSING', payment_status: 'PAID', total: '500.00', version: '1',
+    delivery_method: 'nova_poshta:branch', delivery_city_ref: id, delivery_point_ref: id,
+    customer_phone: '0500000000', ready: true,
+  };
+  const pool = getPool(config.databaseUrl);
+  pool.query = async (sql, args) => {
+    if (sql.includes('FROM users')) return {rows: [{id, role: 'ADMIN'}]};
+    if (sql.startsWith('SELECT')) return {rows: [order]};
+    if (sql.includes("SET np_state='pending'")) order.np_state = 'pending';
+    else if (sql.includes("SET np_state='issued'")) {
+      order.np_state = 'issued';
+      order.tracking_number = args[2];
+    } else assert.fail('Unexpected SQL');
+    return {rowCount: 1};
+  };
+  let documents = 0;
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    const {calledMethod, modelName} = JSON.parse(options.body);
+    const responses = {
+      getWarehouses: {Ref: id, Description: 'Відділення №1', CityDescription: 'Хмельницький'},
+      getCounterparties: {Ref: id, Description: 'Магазин'},
+      getCounterpartyContactPersons: {Ref: id, Phones: '380500000000'},
+      getDocumentPrice: {Cost: 70},
+      save: modelName === 'Counterparty' ? {Ref: id, ContactPerson: {data: [{Ref: id}]}}
+        : {Ref: id, IntDocNumber: '20450000000000'},
+    };
+    if (modelName === 'InternetDocument' && calledMethod === 'save') documents++;
+    return Response.json({success: true, data: [responses[calledMethod]], info: {totalCount: 1}});
+  });
+  const app = createApp(config);
+  const cookie = 'kss_access=' + signSession({id}, config).access;
+  const path = '/api/admin/orders/' + id + '/nova/';
+  const box = {city: id, point: id, version: '1', weight: 1, length: 20, width: 10, height: 10, payer: 'Recipient'};
+  const account = await request(app, path + 'senders', cookie);
+  assert.equal(account.body.ready, true);
+  assert.equal(account.body.senders.length, 1);
+  const quote = await request(app, path + 'quote', cookie, 'POST', box);
+  assert.deepEqual(quote.body, {price: 70, declared: 500});
+  const data = {...box, price: 70, sender: id, contact: id, first: 'Тест', last: 'Приклад'};
+  const issue = body => request(app, path + 'issue', cookie, 'POST', body);
+  assert.equal((await issue(data)).status, 400);
+  assert.equal(documents, 0);
+  data.confirm = true;
+  assert.deepEqual((await issue(data)).body, {tracking: '20450000000000'});
+  assert.equal(order.tracking_number, '20450000000000');
+  assert.equal((await issue(data)).status, 409);
+  assert.equal(documents, 1);
 });

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { http } from '@/services/http';
+import { openLiqPay, type Checkout } from '@/services/liqpay';
 import CartIcon from '@/components/CartIcon/CartIcon';
 import DeliveryFields, {
   initialDeliverySelection,
@@ -27,7 +29,8 @@ const defaults: PaymentPayload = {
   email: '',
   city: '',
   address: '',
-  method: 'on_confirmation',
+  method: 'on_receipt',
+  callback: false,
   deliveryCarrier: 'nova_poshta',
   deliveryType: 'branch',
 };
@@ -71,6 +74,18 @@ export default function CartModal() {
   const [step, setStep] = useState<Step>('cart');
   const [mode, setMode] = useState<Mode>('delivery');
   const [form, setForm] = useState(defaults);
+  const [checkout, setCheckout] = useState<Checkout>();
+  const paymentOptions = useQuery({
+    queryKey: ['payment-options'],
+    enabled: isOpen,
+    retry: false,
+    queryFn: async () => (await http.get<{enabled:boolean}>('/liqpay')).data,
+  });
+  const codAvailable = mode === 'delivery' && form.deliveryCarrier === 'nova_poshta';
+  const method = form.method === 'on_receipt' && !codAvailable ? 'on_confirmation' : form.method;
+  const paymentTitle = method === 'on_confirmation' ? 'Після підтвердження менеджером' : method === 'on_receipt' ? 'Післяплата' : method === 'liqpay' ? 'Онлайн через LiqPay' : 'Переказ за реквізитами';
+  const callbackTitle = form.callback ? 'Передзвоніть мені' : 'Можна без дзвінка';
+  const online = form.method === 'liqpay';
   const [deliverySelection, setDeliverySelection] = useState(initialDeliverySelection);
   const [busyState, setBusy] = useState(false);
   const busy=busyState||syncing;
@@ -174,8 +189,9 @@ export default function CartModal() {
           : { ...form, ...directoryRefs };
       const order = await checkoutOrder({
         items: orderable.map(({ productId, qty }) => ({ productId, qty })),
-        payment,
+        payment: { ...payment, method },
       });
+      setCheckout(order.checkout);
       setResult(
         `${order.message} Номер: ${order.orderId}. Сума: ${money(order.amount)}`
       );
@@ -184,6 +200,7 @@ export default function CartModal() {
       await queryClient.invalidateQueries({ queryKey: ['catalog'] });
       await queryClient.invalidateQueries({ queryKey: ['cart-products'] });
       await queryClient.invalidateQueries({ queryKey: ['my-orders'] });
+      if (order.checkout) openLiqPay(order.checkout);
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -437,6 +454,27 @@ export default function CartModal() {
                   />
                 </label>
               ))}
+              <fieldset className={css.modes} disabled={busy}>
+                <legend>Спосіб оплати</legend>
+                {!codAvailable && <label><input type="radio" name="payment" checked={method === 'on_confirmation'}
+                  onChange={() => setForm({...form, method:'on_receipt'})}/>Після підтвердження менеджером</label>}
+                {codAvailable && <label><input type="radio" name="payment" checked={method === 'on_receipt'}
+                  onChange={() => setForm({...form, method:'on_receipt'})}/>Післяплата</label>}
+                {(paymentOptions.data?.enabled || online) && <label><input type="radio" name="payment"
+                  disabled={!paymentOptions.data?.enabled} checked={online}
+                  onChange={() => setForm({...form, method:'liqpay'})}/>Онлайн через LiqPay</label>}
+                <label><input type="radio" name="payment" checked={method === 'bank_transfer'}
+                  onChange={() => setForm({...form, method:'bank_transfer'})}/>Переказ за реквізитами</label>
+                {method === 'on_receipt' && <small>Без авансу. При отриманні ви сплачуєте {money(total)} за товари, доставку й комісію за післяплату за тарифами перевізника.</small>}
+                {method === 'bank_transfer' && <small>Менеджер надасть реквізити після оформлення замовлення.</small>}
+              </fieldset>
+              <fieldset className={css.modes} disabled={busy}>
+                <legend>Підтвердження замовлення</legend>
+                <label><input type="radio" name="callback" checked={!form.callback}
+                  onChange={() => setForm({...form, callback:false})}/>Можна без дзвінка</label>
+                <label><input type="radio" name="callback" checked={!!form.callback}
+                  onChange={() => setForm({...form, callback:true})}/>Передзвоніть мені</label>
+              </fieldset>
               {error && <p className={css.warning} role="alert">{error}</p>}
               <div className={css.actions}>
                 <button
@@ -474,11 +512,12 @@ export default function CartModal() {
                 </dd>
                 <dt>Оплата</dt>
                 <dd>
-                  Після підтвердження замовлення. Онлайн-оплата ще не
-                  підключена.
+                  {paymentTitle}{method === 'on_receipt' && ' · Комісію за післяплату сплачує покупець.'}
                 </dd>
+                <dt>Підтвердження</dt><dd>{callbackTitle}</dd>
+                {mode === 'delivery' && <><dt>Доставка</dt><dd>За тарифами перевізника</dd></>}
               </dl>
-              <p className={css.total}>Разом: {money(total)}</p>
+              <p className={css.total}>За товари: {money(total)}</p>
               {error && (
                 <p role="alert" className={css.warning}>
                   {error}
@@ -504,7 +543,7 @@ export default function CartModal() {
                 >
                   {busy
                     ? 'Надсилання…'
-                    : `Підтвердити замовлення на ${money(total)}`}
+                    : online ? `Перейти до оплати ${money(total)}` : `Підтвердити замовлення на ${money(total)}`}
                 </button>
               </div>
             </>

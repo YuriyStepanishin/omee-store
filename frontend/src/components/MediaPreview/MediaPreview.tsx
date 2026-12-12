@@ -1,7 +1,7 @@
 import type { MediaItem } from '@/types/store';
 import css from './MediaPreview.module.css';
 
-function instagramPost(value: string) {
+export function instagramPost(value: string) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || !['www.instagram.com', 'instagram.com'].includes(url.host)) return;

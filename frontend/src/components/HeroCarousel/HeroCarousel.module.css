@@ -19,3 +19,7 @@
 }
 @media(min-width:1200px){.arrow{display:grid;}}
 @media(prefers-reduced-motion:reduce){.track,.arrow{transition:none;}}
+
+@media (min-width: 1200px) {
+  .viewport { width: min(80%, 1536px); }
+}

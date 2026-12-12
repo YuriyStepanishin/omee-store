@@ -15,6 +15,7 @@
 }
 
 .frame[data-kind='reel'] {
+  border: 0;
   height: clamp(430px, 155cqw, 640px);
 }
 

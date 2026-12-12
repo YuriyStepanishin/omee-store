@@ -106,3 +106,26 @@ test('NP follows provider totals when pages are shorter than the requested limit
  assert.equal(locker[0]?.id, 'locker-202');
  assert.deepEqual(pages, ['1', '2']);
 });
+
+test('NP validates directory selection and keeps more than 100 points available', async () => {
+  const data=Array.from({length:110},(_,i)=>({
+    Ref:String(i+1),CityRef:'city',CityDescription:'Хмельницький',
+    Description:'Відділення №'+(i+1),Number:String(i+1)
+  }));
+  data.push({...data[0],Ref:'foreign',CityRef:'other'});
+  let calls=0;
+  const service=createDeliveryService({
+    env:{NOVA_POSHTA_API_KEY:'test'},
+    fetcher:async()=>{calls++;return ok({success:true,data});}
+  });
+  const query={carrier:'nova_poshta',kind:'points',cityRef:'city',type:'branch'};
+  const points=await service.lookup(query);
+  assert.equal(points.length,110);
+  const delivery={...query,pointRef:'110'};
+  const customer={city:'Хмельницький, Хмельницька, місто',address:points[109].label};
+  await service.verifyNovaPoshta(delivery,customer);
+  await assert.rejects(service.verifyNovaPoshta({...delivery,type:'locker'},customer),{status:409});
+  await assert.rejects(service.verifyNovaPoshta({...delivery,pointRef:'foreign'},customer),{status:409});
+  await assert.rejects(service.verifyNovaPoshta(delivery,{...customer,address:'Відділення №1'}),{status:409});
+  assert.equal(calls,1);
+});

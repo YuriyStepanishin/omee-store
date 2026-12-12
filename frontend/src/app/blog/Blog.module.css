@@ -24,5 +24,9 @@
 
 @media (min-width: 1200px) {
   .page { width: min(96%, 1920px); }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1200px) {
+  .page h1 { font-size: 32px; margin-bottom: 16px; }
 }

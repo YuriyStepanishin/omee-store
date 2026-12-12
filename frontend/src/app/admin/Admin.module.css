@@ -701,3 +701,26 @@ html:has(.editDialog[open]) {
   }
   .editDialogBody { padding: 24px; }
 }
+
+@media (min-width: 1200px) {
+  .adminShell { grid-template-columns: 210px minmax(0,1fr); font-size: 14px; }
+  .sidebar { padding: 18px 10px 14px; gap: 16px; }
+  .adminBrand { gap: 8px; padding: 0 6px 6px; }
+  .adminBrand strong { font-size: 20px; }
+  .sideNav a { min-height: 40px; font-size: 13px; padding: 8px 9px; gap: 9px; }
+  .navGroupItems { gap: 3px; }
+  .navGroup + .navGroup { margin-top: 10px; padding-top: 12px; }
+  .adminAccount { padding: 9px; }
+  .adminMain { padding: 22px clamp(20px,2.3vw,36px) 32px; }
+  .workspaceHeader { margin-bottom: 18px; }
+  .workspaceHeader .title, .title { font-size: 25px; margin: 4px 0 6px; }
+  .panel { padding: 16px; }
+  .panel h2 { font-size: 19px; margin-bottom: 10px; }
+  .form { gap: 12px; }
+  .button, .subNav a { min-height: 38px; padding: 7px 12px; }
+  .adminMain :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range],[type=hidden]),select) {
+    min-height: 42px; padding-block: 8px; font-size: 14px;
+  }
+  .metricCard { padding: 16px; }
+  .metricCard > strong { font-size: 30px; }
+}

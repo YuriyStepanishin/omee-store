@@ -4,7 +4,7 @@ import ProductPhoto from '@/components/ProductPhoto/ProductPhoto';
 import ReactPaginate from 'react-paginate';
 import { useDesktop } from '@/hooks/useDesktop';
 import paging from '@/components/ProductResults/ProductResults.module.css';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   useQuery,
   useInfiniteQuery,
@@ -68,6 +68,10 @@ export default function Products() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
+  useEffect(() => {
+    const sku = new URLSearchParams(window.location.search).get('sku');
+    if (sku) { setSearch(sku); setQ(sku); }
+  }, []);
   const [category, setCategory] = useState('');
   const [brand, setBrand] = useState('');
   const [status, setStatus] = useState<ProductPublicationStatus | ''>('');
@@ -119,6 +123,7 @@ export default function Products() {
   async function refresh() {
     await Promise.all([
       client.invalidateQueries({ queryKey: ['admin', 'products'] }),
+      client.invalidateQueries({ queryKey: ['admin', 'altegio', 'variants'] }),
       client.invalidateQueries({ queryKey: ['admin', 'overview'] }),
       client.invalidateQueries({ queryKey: ['catalog'] }),
       client.invalidateQueries({ queryKey: ['favorites'] }),

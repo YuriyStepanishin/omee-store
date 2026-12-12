@@ -43,7 +43,9 @@ export function adminOrders(pool) {
     },
     async detail(id) {
       const order = (
-        await pool.query(`SELECT ${columns} FROM orders WHERE id=$1`, [id])
+        await pool.query(`SELECT ${columns},delivery_city_ref AS "cityRef",delivery_point_ref AS "pointRef",
+          to_jsonb(orders)->>'np_state' AS "npState",to_jsonb(orders)->>'np_cost' AS "npCost"
+          FROM orders WHERE id=$1`, [id])
       ).rows[0];
       if (!order) throw fail('Замовлення не знайдено.', 404);
       const { rows } = await pool.query(
@@ -58,7 +60,7 @@ export function adminOrders(pool) {
         await client.query('BEGIN');
         const order = (
           await client.query(
-            `SELECT status,delivery_method,payment_status,payment_method,tracking_number,comment,city,address,updated_at::text AS "updatedAt"
+            `SELECT status,delivery_method,payment_status,payment_method,tracking_number,comment,city,address,updated_at::text AS "updatedAt",to_jsonb(orders)->>'np_state' AS np_state
              FROM orders WHERE id=$1 FOR UPDATE`,
             [id]
           )
@@ -78,6 +80,11 @@ export function adminOrders(pool) {
         const carrier = order.delivery_method?.split(':')[0];
         const trackable = trackableCarriers.has(carrier);
         const tracking = data.trackingNumber === undefined ? order.tracking_number : data.trackingNumber;
+        if (order.np_state === 'pending' || (order.np_state === 'issued' &&
+          ((data.paymentMethod !== undefined && data.paymentMethod !== order.payment_method) ||
+           tracking !== order.tracking_number || data.city !== order.city || data.address !== order.address))) {
+          throw fail('Звірте накладну в кабінеті Нової пошти. Зміна адреси або номера ТТН заблокована.');
+        }
         if (tracking && !trackable && tracking !== order.tracking_number) {
           throw fail('Номер відправлення доступний для доставки перевізником.', 400);
         }
@@ -95,12 +102,18 @@ export function adminOrders(pool) {
         ))) {
           throw fail('Після завершення можна змінити лише стан оплати отриманого замовлення.');
         }
+        if (order.payment_method === 'liqpay' && (data.paymentMethod !== undefined ||
+          (data.paymentStatus !== undefined && data.paymentStatus !== order.payment_status))) {
+          throw fail('Статус онлайн-оплати змінює тільки LiqPay.');
+        }
         const payment = data.paymentStatus ?? null;
         if (data.status === 'CANCELED' && order.status !== 'CANCELED') {
           await returnInventory(client, id);
         }
         await client.query(
           `UPDATE orders SET status=$2,comment=$3,city=$4,address=$5,
+            delivery_city_ref=CASE WHEN city=$4 AND address=$5 THEN delivery_city_ref END,
+            delivery_point_ref=CASE WHEN city=$4 AND address=$5 THEN delivery_point_ref END,
             payment_status=COALESCE($6,payment_status),payment_method=COALESCE($7,payment_method),
             tracking_number=CASE WHEN $8 THEN $9 ELSE tracking_number END WHERE id=$1`,
           [id, data.status, data.comment, data.city, data.address, payment,
@@ -119,14 +132,14 @@ export function adminOrders(pool) {
       try {
         await client.query('BEGIN');
         const { rows: [order] } = await client.query(
-          'SELECT status,payment_status,tracking_number,updated_at::text AS "updatedAt" FROM orders WHERE id=$1 FOR UPDATE',
+          `SELECT status,payment_status,payment_method,tracking_number,updated_at::text AS "updatedAt",to_jsonb(orders)->>'np_state' AS np_state FROM orders WHERE id=$1 FOR UPDATE`,
           [id]
         );
         if (!order) throw fail('Замовлення не знайдено.', 404);
         if (order.updatedAt !== expectedUpdatedAt) {
           throw fail('Замовлення змінилось. Оновіть картку перед видаленням.');
         }
-        if (!deletableStatuses.has(order.status) || order.payment_status !== 'UNCONFIRMED' || order.tracking_number) {
+        if (order.np_state || order.payment_method === 'liqpay' || !deletableStatuses.has(order.status) || order.payment_status !== 'UNCONFIRMED' || order.tracking_number) {
           throw fail('Видалити можна лише неоплачене замовлення без номера відправлення до передачі або після скасування.');
         }
         if (order.status !== 'CANCELED') await returnInventory(client, id);

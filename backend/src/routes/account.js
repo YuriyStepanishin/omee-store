@@ -18,7 +18,10 @@ export function accountRoutes(config) {
   router.post('/cart/merge',saveCart(true));
   router.get('/orders',async(req,res)=>res.json(await repo().orders(req.user.id,validate(pageSchema,req.query).page)));
   router.get('/favorites/ids',async(req,res)=>res.json(await repo().favoriteIds(req.user.id)));
-  router.get('/favorites',async(req,res)=>res.json(await repo().favorites(req.user.id,validate(pageSchema,req.query).page)));
+  router.get('/favorites',async(req,res)=>{
+    const {page,limit}=validate(pageSchema.extend({limit:z.coerce.number().int().min(1).max(25).default(20)}),req.query);
+    res.json(await repo().favorites(req.user.id,page,limit));
+  });
   router.put('/favorites/:id',async(req,res)=>{await repo().addFavorite(req.user.id,validateId(req.params.id));res.status(204).end();});
   router.delete('/favorites/:id',async(req,res)=>{await repo().removeFavorite(req.user.id,validateId(req.params.id));res.status(204).end();});
   return router;

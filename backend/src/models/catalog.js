@@ -39,7 +39,15 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
  const selectedCategory=String(category).trim().slice(0,120);
  const selectedLine=['hair','body','other'].includes(line)?line:'';
  const order={newest:'p.created_at DESC,p.id',price_asc:'p.price ASC,p.id',price_desc:'p.price DESC,p.id',name:'p.name ASC,p.id'}[sort]||'p.created_at DESC,p.id';
- const where=`p.is_active AND c.is_active AND ${canonicalProduct}
+ const section = line === 'sale'
+   ? `AND (p.old_price > p.price OR p.badges @> '[{"label":"Акція"}]'::jsonb
+     OR EXISTS (SELECT 1 FROM product_variants v JOIN products src ON src.id=v.source_product_id
+       WHERE v.product_id=p.id AND v.is_active AND src.old_price>v.price))`
+   : line === 'accessories'
+     ? `AND concat_ws(' ',c.name,p.name,p.characteristics->>'group',p.characteristics->>'Категорія',p.characteristics->'sourceData'->>'category')
+       ~* '(аксесуар|гребін|щітк|брашинг|резинк|гумк[аи] для волос|заколк|шпильк|крабик|косметичк|обруч для волос|hairbrush|hair brush|scrunchie|accessories)'`
+     : '';
+ const where=`p.is_active AND c.is_active AND ${canonicalProduct} ${section}
  AND ($1::text='' OR p.name ILIKE '%'||$1||'%' OR p.sku ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%'
   OR EXISTS (
    SELECT 1 FROM product_variants v

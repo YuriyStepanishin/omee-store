@@ -11,11 +11,12 @@ import {
 } from '@/services/admin';
 import {
   statusLabels, deliveryLabel, orderStatusLabel, trackingPage,
-  paymentMethodLabel, paymentMethodLabels, paymentStatusLabels,
+  paymentMethodLabel, paymentMethodLabels, paymentStatusLabels, paymentState,
   type OrderStatus, type PaymentMethod, type PaymentStatus,
 } from '@/constants/order';
 import css from '../Admin.module.css';
 import EditPanel from '../EditPanel';
+import NovaShipment from './NovaShipment';
 const money = (n: string | number) =>
   Number(n).toLocaleString('uk-UA', { style: 'currency', currency: 'UAH' });
 const deletableStatuses: ReadonlySet<OrderStatus> = new Set(['NEW', 'PROCESSING', 'PACKED', 'CANCELED']);
@@ -78,7 +79,7 @@ export default function Orders() {
   }
 
   const canDelete = selected && deletableStatuses.has(selected.status) &&
-    selected.paymentStatus === 'UNCONFIRMED' && !selected.trackingNumber;
+    selected.paymentMethod !== 'liqpay' && selected.paymentStatus === 'UNCONFIRMED' && !selected.trackingNumber;
 
   async function remove() {
     if (!selected || !canDelete || busy) return;
@@ -197,7 +198,8 @@ export default function Orders() {
                   {new Date(o.createdAt).toLocaleString('uk-UA', {
                     timeZone: 'Europe/Kyiv',
                   })}{' '}
-                  · {orderStatusLabel(o.status, o.deliveryMethod)} · Оплата: {paymentStatusLabels[o.paymentStatus]}
+                  · {orderStatusLabel(o.status, o.deliveryMethod)} · Оплата: {paymentState(o)}
+                  {o.comment?.startsWith('Передзвоніть мені') && <strong> · Передзвоніть мені</strong>}
                 </p>
                 <p>
                   {o.customerPhone} · {o.city}
@@ -285,6 +287,12 @@ export default function Orders() {
               <p>
                 <strong>Разом: {money(selected.total)}</strong>
               </p>
+              {selected.deliveryMethod.startsWith('nova_poshta:') && (
+                <NovaShipment key={selected.id + selected.updatedAt} order={selected}
+                  dirty={busy || city!==selected.city || address!==selected.address || tracking!==(selected.trackingNumber??'') ||
+                     (!!paymentMethod && paymentMethod!==selected.paymentMethod) || status!==selected.status || paymentStatus!==selected.paymentStatus || comment!==selected.comment}
+                  onCreated={async()=>{await open(selected.id);await refreshOrders();}} />
+              )}
               <form className={css.form} onSubmit={submit}>
                 <fieldset className={css.orderSection} disabled={busy || fulfillmentLocked}>
                   <legend>Замовлення та отримання</legend>
@@ -346,24 +354,25 @@ export default function Orders() {
                 </fieldset>
                 <fieldset className={css.orderSection} disabled={busy || canceled}>
                   <legend>Оплата</legend>
+                  {paymentState(selected) === 'Очікується післяплата' && <strong>Очікується післяплата · {money(selected.total)}</strong>}
                   {delivered ? (
                     <p>Спосіб оплати — {paymentMethodLabel(selected.paymentMethod)}</p>
                   ) : (
                     <label>
                       Спосіб оплати
-                      <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as PaymentMethod | '')}>
-                        {!paymentMethod && <option value="">Уточнюється</option>}
+                      <select disabled={selected.paymentMethod === 'liqpay' || !!selected.npState} value={paymentMethod} onChange={e => setPaymentMethod(e.target.value as PaymentMethod | '')}>
+                        {!paymentMethod && <option value="">{paymentMethodLabel(selected.paymentMethod)}</option>}
                         {Object.entries(paymentMethodLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{label}</option>
+                          <option key={value} value={value}>{value === 'on_receipt' && selected.deliveryMethod.startsWith('nova_poshta:') ? 'Післяплата' : label}</option>
                         ))}
                       </select>
                     </label>
                   )}
                   <label>
                     Стан оплати
-                    <select value={paymentStatus} onChange={e => setPaymentStatus(e.target.value as PaymentStatus)}>
+                    <select disabled={selected.paymentMethod === 'liqpay'} value={paymentStatus} onChange={e => setPaymentStatus(e.target.value as PaymentStatus)}>
                       {Object.entries(paymentStatusLabels).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
+                        <option key={value} value={value}>{value === 'UNCONFIRMED' && paymentMethod === 'on_receipt' && selected.deliveryMethod.startsWith('nova_poshta:') && status !== 'CANCELED' ? 'Очікується післяплата' : label}</option>
                       ))}
                     </select>
                   </label>

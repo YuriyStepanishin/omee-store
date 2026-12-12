@@ -11,6 +11,8 @@ import Container from '../Container/Container';
 import BrandLogo from '../BrandLogo/BrandLogo';
 import ThemeToggle from '../ThemeToggle/ThemeToggle';
 import css from '../shared/Layout.module.css';
+import { useQuery } from '@tanstack/react-query';
+import { fetchCatalogFacets } from '@/services/storeApi';
 import { useFavorites } from '@/hooks/useFavorites';
 
 const wishlistIcon = (
@@ -54,7 +56,24 @@ export default function Header() {
   const accountLabel = user ? user.name.trim() || user.email : 'Увійти';
   const accountHref = user ? '/profile' : '/login';
   const accountTitle = user ? `Профіль: ${accountLabel}` : 'Увійти';
-  const closeMenu = () => setOpenForPath(null);
+  const [brandsOpen, setBrandsOpen] = useState(false);
+  const brandsButton = useRef<HTMLButtonElement>(null);
+  const brands = useQuery({
+    queryKey: ['catalog','facets'], queryFn: fetchCatalogFacets,
+    enabled: brandsOpen, staleTime: 300000,
+  });
+  function closeMenu() {
+    setOpenForPath(null);
+    setBrandsOpen(false);
+  }
+  function catalogLink(key: string, title: string, style?: string) {
+    const hash = '#catalog/' + key;
+    return <a key={key} href={'/' + hash} className={style} onClick={event => {
+      closeMenu();
+      if (pathname === '/' && location.hash === hash && !event.ctrlKey && !event.metaKey)
+        window.dispatchEvent(new Event('omee-catalog'));
+    }}>{title}</a>;
+  }
   function showCart() {
     closeMenu();
     openCart();
@@ -89,24 +108,29 @@ export default function Header() {
   );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !brandsOpen) return;
     function onPointerDown(event: PointerEvent) {
       if (
         event.target instanceof Node &&
         !header.current?.contains(event.target)
       ) {
-        setOpenForPath(null);
+        closeMenu();
       }
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setOpenForPath(null);
-        menu.current?.focus();
+        if (brandsOpen) {
+          setBrandsOpen(false);
+          brandsButton.current?.focus();
+        } else {
+          closeMenu();
+          menu.current?.focus();
+        }
       }
     }
-    const desktop = window.matchMedia('(min-width: 768px)');
+    const desktop = window.matchMedia('(min-width: 1100px)');
     function onDesktop() {
-      if (desktop.matches) setOpenForPath(null);
+      closeMenu();
     }
 
     document.addEventListener('pointerdown', onPointerDown);
@@ -117,34 +141,13 @@ export default function Header() {
       document.removeEventListener('keydown', onKeyDown);
       desktop.removeEventListener('change', onDesktop);
     };
-  }, [open]);
+  }, [open, brandsOpen]);
   return (
     <header ref={header} className={css.header}>
       <Container>
         <div className={css.inner}>
           <Link className={css.logo} href="/" onClick={closeMenu}>
             <BrandLogo />
-          </Link>
-          <Link
-            className={css.catalogButton}
-            href="/#catalog"
-            onClick={closeMenu}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-            </svg>
-            Каталог
           </Link>
           <div className={css.mobileActions}>
             {favoritesShortcut}
@@ -169,7 +172,7 @@ export default function Header() {
               aria-label={open ? 'Закрити меню' : 'Відкрити меню'}
               aria-controls="navigation"
               aria-expanded={open}
-              onClick={() => setOpenForPath(open ? null : pathname)}
+              onClick={() => open ? closeMenu() : setOpenForPath(pathname)}
             >
               <svg
                 width="24"
@@ -193,13 +196,27 @@ export default function Header() {
             className={css.nav}
             data-open={open}
           >
-            <Link
-              className={css.mobileOnly}
-              href="/#catalog"
-              onClick={closeMenu}
-            >
-              Каталог
-            </Link>
+            {catalogLink('hair','Догляд за волоссям')}
+            {catalogLink('body','Догляд за тілом')}
+            <div className={css.brandMenu} onPointerEnter={e => {
+              if (e.pointerType === "mouse" && !open) setBrandsOpen(true);
+            }} onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setBrandsOpen(false);
+            }} onPointerLeave={e => {
+              if (e.pointerType === 'mouse' && !open) setBrandsOpen(false);
+            }}>
+              <button type="button" ref={brandsButton} aria-expanded={brandsOpen} aria-controls="brand-list"
+                onClick={e => setBrandsOpen(e.detail > 0 && !open && matchMedia("(hover: hover)").matches ? true : !brandsOpen)}>Бренди</button>
+              {brandsOpen && <div id="brand-list" className={css.brandList}>
+                <strong>Усі бренди</strong>
+                {brands.isPending && <span>Завантаження…</span>}
+                {brands.isError && <button type="button" onClick={() => void brands.refetch()}>Повторити</button>}
+                {brands.data?.brands.map(name => catalogLink('brand/' + encodeURIComponent(name),name))}
+                {brands.data?.brands.length === 0 && <span>Брендів поки немає</span>}
+              </div>}
+            </div>
+            {catalogLink('accessories','Аксесуари')}
+            {catalogLink('sale','Акції',css.sale)}
             <Link href="/#media" onClick={closeMenu}>
               Журнал про корисне
             </Link>
@@ -251,7 +268,10 @@ export default function Header() {
               title={accountTitle}
               aria-label={accountTitle}
             >
-              {accountLabel}
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1" />
+              </svg>
             </Link>
             <Link
               className={css.accountShortcut}
@@ -263,7 +283,7 @@ export default function Header() {
             </Link>
             {favoritesShortcut}
             {cartShortcut}
-            <ThemeToggle />
+            <ThemeToggle iconOnly />
           </div>
         </div>
       </Container>

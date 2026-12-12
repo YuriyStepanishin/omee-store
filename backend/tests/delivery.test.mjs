@@ -25,7 +25,7 @@ test('selected carrier is saved in PostgreSQL delivery_method and demo-order del
  const client={async query(sql,args){calls.push({sql,args});return {rows:sql.includes('JOIN product_variants v')?[{id,price:2000,stock:10,is_active:true,variant_active:true,variant_id:'33333333-3333-4333-8333-333333333333'}]:[]};},release(){}};
  await createOrder({connect:async()=>client},{items:[{productId:id,qty:1}],payment});
  const insert=calls.find(c=>c.sql.startsWith('INSERT INTO orders'));assert.equal(insert.args[7],'meest:branch');assert.equal(insert.args[6],payment.address);
- assert.deepEqual(insert.args.slice(9), [null, null]);
+ assert.deepEqual(insert.args.slice(9), [null, null, payment.method, '']);
  assert.deepEqual(validateOrder({items:[{productId:'p-1',qty:1}],payment}).delivery,{method:'meest:branch',carrier:'meest',type:'branch'});
 });
 test('Nova Poshta checkout preserves exact branch and locker references and their display address', async () => {
@@ -45,14 +45,14 @@ test('Nova Poshta checkout preserves exact branch and locker references and thei
  for (const [deliveryType, address] of [['branch', 'Відділення №101'], ['locker', 'Поштомат №202']]) {
   const payment = {
    fullName:'Тест Клієнт', phone:'+380971234567', email:'test@example.com',
-   city:'Хмельницький', address, method:'on_confirmation',
+   city:'Хмельницький', address, method:'on_receipt', callback:deliveryType==='branch',
    deliveryCarrier:'nova_poshta', deliveryType, deliveryCityRef, deliveryPointRef,
   };
   await createOrder({connect:async()=>client}, {items:[{productId, qty:1}], payment});
   const insert = calls.findLast(({sql}) => sql.startsWith('INSERT INTO orders'));
   assert.match(insert.sql, /delivery_city_ref,delivery_point_ref/);
   assert.deepEqual(insert.args.slice(5, 8), [payment.city, address, `nova_poshta:${deliveryType}`]);
-  assert.deepEqual(insert.args.slice(9), [deliveryCityRef, deliveryPointRef]);
+  assert.deepEqual(insert.args.slice(9), [deliveryCityRef, deliveryPointRef, payment.method, payment.callback?'Передзвоніть мені':'Можна без дзвінка']);
   assert.deepEqual(validateOrder({items:[{productId:'p-1', qty:1}], payment}).delivery, {
    method:`nova_poshta:${deliveryType}`, carrier:'nova_poshta', type:deliveryType,
    cityRef:deliveryCityRef, pointRef:deliveryPointRef,

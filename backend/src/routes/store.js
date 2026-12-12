@@ -1,9 +1,9 @@
 import {Router} from 'express';
 import {requireRole} from '../middleware/auth.js';
 import {storeController} from '../controllers/store.js';
-export function storeRoutes(config,dataDir) {
+export function storeRoutes(config,dataDir,directory) {
  const router=Router();
- const controller=storeController(config,dataDir);
+ const controller=storeController(config,dataDir,directory);
  
  router.use(['/store-info','/store-banners','/store-journal','/catalog','/catalog-page','/catalog-facets','/cart-products'],(req,res,next)=>{
    res.set('Cache-Control','no-store');

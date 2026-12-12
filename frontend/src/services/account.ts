@@ -6,5 +6,5 @@ export interface CustomerOrder {
   paymentMethod:string;paymentStatus:PaymentStatus;trackingNumber:string|null;
   items:{name:string;sku:string;quantity:number;price:string}[];
 }
-export const fetchMyOrders=async(page:number)=>(await http.get<{items:CustomerOrder[];page:number;limit:number}>('/account/orders',{params:{page}})).data;
-export const fetchFavorites=async(page:number)=>(await http.get<{items:Product[];page:number;limit:number}>('/account/favorites',{params:{page}})).data;
+export const fetchMyOrders=async(page:number)=>(await http.get<{items:CustomerOrder[];page:number;limit:number;total:number}>('/account/orders',{params:{page}})).data;
+export const fetchFavorites=async(page:number,limit:number)=>(await http.get<{items:Product[];page:number;limit:number;total:number}>('/account/favorites',{params:{page,limit}})).data;

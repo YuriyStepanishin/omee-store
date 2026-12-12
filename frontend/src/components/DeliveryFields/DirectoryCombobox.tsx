@@ -27,6 +27,11 @@ export default function DirectoryCombobox({
   const activeOption = useRef<HTMLLIElement>(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [limit, setLimit] = useState(50);
+  useEffect(() => {
+    setLimit(50);
+    setActiveIndex(-1);
+  }, [value]);
   const expanded = open && options.length > 0;
   const active = expanded ? options[activeIndex] : undefined;
 
@@ -94,8 +99,12 @@ export default function DirectoryCombobox({
           }
         }}
       />
-      <ul id={`${id}-options`} role="listbox" aria-label={label} hidden={!expanded} className={css.options}>
-        {expanded && options.map((option, index) => (
+      <ul onScroll={event => {
+        const list = event.currentTarget;
+        if (list.scrollHeight - list.scrollTop - list.clientHeight < 100 && limit < options.length)
+          setLimit(n => n + 50);
+      }} id={`${id}-options`} role="listbox" aria-label={label} hidden={!expanded} className={css.options}>
+        {expanded && options.slice(0, Math.max(limit, activeIndex + 1)).map((option, index) => (
           <li
             key={option.id}
             ref={index === activeIndex ? activeOption : null}

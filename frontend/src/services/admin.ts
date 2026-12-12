@@ -34,6 +34,10 @@ export interface Order {
   createdAt: string;
 }
 export interface OrderDetail extends Order {
+  cityRef?: string | null;
+  pointRef?: string | null;
+  npState?: 'pending' | 'issued' | null;
+  npCost?: string | null;
   items: Array<{
     productId: string;
     name: string;

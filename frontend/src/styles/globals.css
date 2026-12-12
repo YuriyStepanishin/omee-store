@@ -17,3 +17,8 @@ button,a,input,select,textarea{touch-action:manipulation;}
 :focus-visible{outline:3px solid var(--color-primary);outline-offset:4px;}
 ::selection{background:var(--color-primary);color:var(--color-on-primary);}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}*,*::before,*::after{animation:none!important;transition:none!important;}}
+
+@media (min-width: 1200px) {
+  html { font-size: 15px; scroll-padding-top: 80px; }
+  body { font-size: 15px; line-height: 1.55; }
+}

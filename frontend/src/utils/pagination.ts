@@ -1,4 +1,4 @@
-export const PAGE_SIZE = 20;
+export const catalogPageSize = (desktop: boolean) => desktop ? 25 : 24;
 
 export function pageNumbers(page: number, pageCount: number) {
   const candidates = pageCount <= 7
@@ -25,12 +25,13 @@ export function productWindow(
   shown: number,
   desktop: boolean
 ) {
-  const pageCount = Math.ceil(total / PAGE_SIZE);
+  const pageSize = catalogPageSize(desktop);
+  const pageCount = Math.ceil(total / pageSize);
   const safePage = Math.max(0, Math.min(page, Math.max(0, pageCount - 1)));
-  const start = desktop ? safePage * PAGE_SIZE : 0;
+  const start = desktop ? safePage * pageSize : 0;
   const end = Math.min(
     total,
-    desktop ? start + PAGE_SIZE : Math.max(PAGE_SIZE, shown)
+    desktop ? start + pageSize : Math.max(pageSize, shown)
   );
   return {
     start,
