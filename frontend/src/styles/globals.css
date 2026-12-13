@@ -6,6 +6,8 @@ h1,h2{font-family:var(--font-display);font-weight:400;letter-spacing:-.035em;lin
 h3,h4{letter-spacing:-.015em;}
 html{scroll-padding-top:140px;scroll-behavior:smooth;}
 button,input,select,textarea{font:inherit;}
+/* Attribute icon clicks to their interactive control in performance reports. */
+:is(button, a) svg[aria-hidden="true"] { pointer-events: none; }
 button,input,select,textarea{color:var(--color-text);}
 input,select,textarea{background:var(--color-surface);accent-color:var(--color-primary);}
 input::placeholder,textarea::placeholder{color:var(--color-muted);opacity:1;}

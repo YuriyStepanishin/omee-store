@@ -1,12 +1,12 @@
 'use client';
-import {useState,type ReactNode} from 'react';
+import {memo,useState,type ReactNode} from 'react';
 import ReactPaginate from 'react-paginate';
 import {useDesktop} from '@/hooks/useDesktop';
 import type {Product} from '@/types/store';
 import {catalogPageSize,productWindow} from '@/utils/pagination';
 import css from './ProductResults.module.css';
 interface Props{products:Product[];renderItem:(product:Product)=>ReactNode;serverPage?:boolean;}
-export default function ProductResults(props:Props){
+function ProductResults(props:Props){
  const desktop=useDesktop();
  return <Results key={desktop?'desktop':'compact'} {...props} desktop={desktop}/>;
 }
@@ -30,3 +30,5 @@ function Results({products,renderItem,desktop,serverPage=false}:Props&{desktop:b
   </div>}
  </>;
 }
+
+export default memo(ProductResults);

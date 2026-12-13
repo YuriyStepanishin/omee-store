@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { BRAND } from '@/constants/brand';
 import { PRODUCT_LINES } from '@/constants/productLines';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   fetchStoreBanners,
@@ -27,7 +27,7 @@ import {
   fetchProduct,
   type CatalogPageResponse,
 } from '@/services/storeApi';
-import { useCart } from '@/hooks/useCart';
+import { useCartStore } from '@/store/cart';
 import { useDesktop } from '@/hooks/useDesktop';
 import { catalogPageSize } from '@/utils/pagination';
 import Pagination, { ArticleGrid } from './Pagination';
@@ -111,7 +111,20 @@ function CatalogFilter({
 }
 
 import type { Product } from '@/types/store';
-export default function App() {
+
+const CatalogCard = memo(function CatalogCard({ product, added, add, open }: {
+  product: Product;
+  added: boolean;
+  add: (product: Product, sourceId?: string) => void;
+  open: (product: Product, section?: 'reviews', variantId?: string) => void;
+}) {
+  return <ProductCard product={product} busy={false} added={added}
+    onAdd={sourceId => add(product, sourceId)}
+    onOpen={(section, variantId) => open(product, section, variantId)}
+  />;
+});
+
+export default function App({ initialCatalog }: { initialCatalog?: CatalogPageResponse }) {
   const banners = useQuery({
     queryKey: ['catalog', 'banners'],
     queryFn: fetchStoreBanners,
@@ -239,8 +252,13 @@ export default function App() {
     search: debouncedSearch,
     sort: catalogSort,
   };
+  // Seed both layouts before the browser resolves the desktop breakpoint.
+  const firstPage = !restored && category === 'all' && brand === 'all' &&
+    line === 'all' && !debouncedSearch && catalogSort === 'newest'
+    ? initialCatalog : undefined;
   const desktopCatalog = useQuery<CatalogPageResponse>({
     queryKey: ['catalog', 'page', catalogPage, ...catalogFilters],
+    initialData: catalogPage === 1 ? firstPage : undefined,
     enabled: restored && desktop,
     placeholderData: (previous, query) =>
       catalogFilters.every(
@@ -257,6 +275,7 @@ export default function App() {
   });
   const mobileCatalog = useInfiniteQuery({
     queryKey: ['catalog', 'page', 'mobile', ...catalogFilters],
+    initialData: firstPage ? { pages: [firstPage], pageParams: [1] } : undefined,
     enabled: restored && !desktop,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
@@ -283,7 +302,6 @@ export default function App() {
     desktopCatalog.data,
     desktopCatalog.isPlaceholderData,
   ]);
-  const [busy, setBusy] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [initialVariantId, setInitialVariantId] = useState<string>();
   const [startWithReviews, setStartWithReviews] = useState(false);
@@ -306,7 +324,7 @@ export default function App() {
     const timer = window.setTimeout(() => setCartNotice(null), 3000);
     return () => window.clearTimeout(timer);
   }, [cartNotice]);
-  const { items, addToCart, openCart } = useCart();
+  const openCart = useCartStore(state => state.openCart);
   const aboutParagraphs = (info?.description || '')
     .split(/\n\s*\n/)
     .map(paragraph => paragraph.trim())
@@ -317,7 +335,7 @@ export default function App() {
   );
   const aboutTagline =
     aboutParagraphs.length > 3 ? aboutParagraphs.at(-1) : null;
-  const visible = desktop
+  const visible = useMemo(() => desktop
     ? (desktopCatalog.data?.products ?? [])
     : [
         ...new Map(
@@ -325,8 +343,16 @@ export default function App() {
             page.products.map(product => [product.id, product] as const)
           )
         ).values(),
-      ];
-  function addProduct(product: Product, sourceProductId?: string) {
+      ], [desktop, desktopCatalog.data, mobileCatalog.data]);
+
+  const openProduct = useCallback((product: Product, section?: 'reviews', variantId?: string) => {
+    setInitialVariantId(variantId);
+    setStartWithReviews(section === 'reviews');
+    setSelectedProduct(product);
+  }, []);
+
+  const addProduct = useCallback((product: Product, sourceProductId?: string) => {
+    const { items, addToCart } = useCartStore.getState();
     const variants = availableVariants(product);
     const variant = sourceProductId
       ? variants.find(v => v.sourceProductId === sourceProductId)
@@ -334,7 +360,7 @@ export default function App() {
     if (product.variants?.length && !variant) return;
     const chosen = withPackaging(product, variant);
     const cartProductId = variant?.sourceProductId || product.id;
-    if (busy || !canAddProduct(chosen)) return;
+    if (!canAddProduct(chosen)) return;
     const current =
       items.find(item => item.productId === cartProductId)?.qty || 0;
     if (current >= Math.min(99, chosen.stock ?? 99)) {
@@ -344,7 +370,11 @@ export default function App() {
     addToCart(cartProductId);
     setLastAdded(product.id);
     setCartNotice({ message: product.title + ' — додано до кошика.' });
-  }
+  }, []);
+  const renderCard = useCallback((product: Product) => (
+    <CatalogCard key={product.id} product={product} added={lastAdded === product.id}
+      add={addProduct} open={openProduct} />
+  ), [lastAdded, addProduct, openProduct]);
   const modalOpen = selectedProduct && fullProduct?.id === selectedProduct.id && !productError;
   const notice = cartNotice && (
     <div className={cx('cart-notice')}>
@@ -602,20 +632,7 @@ export default function App() {
                 ])}
                 products={visible}
                 serverPage
-                renderItem={p => (
-                  <ProductCard
-                    key={p.id}
-                    product={p}
-                    busy={busy}
-                    added={lastAdded === p.id}
-                    onAdd={sourceProductId => addProduct(p, sourceProductId)}
-                    onOpen={(section, variantId) => {
-                      setInitialVariantId(variantId);
-                      setStartWithReviews(section === 'reviews');
-                      setSelectedProduct(p);
-                    }}
-                  />
-                )}
+                renderItem={renderCard}
               />
             )}
             <Pagination
@@ -783,7 +800,7 @@ export default function App() {
                 ? fullProduct
                 : selectedProduct
             }
-            busy={busy || productLoading || Boolean(productError)}
+            busy={productLoading || Boolean(productError)}
             added={lastAdded === selectedProduct.id}
             onAdd={sourceProductId =>
               addProduct(selectedProduct, sourceProductId)

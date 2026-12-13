@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const storage=new Map();
-globalThis.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
+let writes=0;
+globalThis.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>{writes++;storage.set(key,value)},removeItem:key=>storage.delete(key)};
 const {useCartStore}=await import('../src/store/cart.ts');
 test('account cart never leaks into the next account or persisted guest storage',()=>{
   useCartStore.setState({ownerId:null,items:[],guestItems:[]});
@@ -18,4 +19,25 @@ test('account cart never leaks into the next account or persisted guest storage'
   useCartStore.getState().loadAccount('account-a',[{productId:'late-response-a',qty:1}]);
   assert.deepEqual(useCartStore.getState().items,[]);
   assert.equal(useCartStore.getState().ownerId,'account-b');
+});
+
+test('dialog actions never rewrite the guest cart, including after hydration', async () => {
+  useCartStore.setState({ownerId:null, items:[], guestItems:[], syncing:false});
+  const cart=useCartStore.getState();
+  writes=0;
+  cart.addToCart('demo');
+  cart.openCart();
+  cart.closeCart();
+  assert.equal(writes,1);
+  await useCartStore.persist.rehydrate();
+  cart.openCart();
+  cart.closeCart();
+  cart.changeQty('demo',1);
+  assert.equal(writes,1);
+  cart.changeQty('demo',2);
+  assert.equal(writes,2);
+  assert.deepEqual(JSON.parse(storage.get('kss_cart_v2')).state.items,[{productId:'demo',qty:2}]);
+  cart.removeFromCart('demo');
+  assert.equal(writes,3);
+  assert.deepEqual(JSON.parse(storage.get('kss_cart_v2')).state.items,[]);
 });

@@ -10,12 +10,25 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
+let pendingSave = false;
+
+function saveTheme() {
+  if (!pendingSave) return;
+  pendingSave = false;
+  window.removeEventListener('pagehide', saveTheme);
+  try {
+    localStorage.setItem(STORAGE_KEY, isDark() ? 'dark' : 'light');
+  } catch {}
+}
+
 function setTheme(theme: 'light' | 'dark') {
   document.documentElement.dataset.theme = theme;
-  try {
-    localStorage.setItem(STORAGE_KEY, theme);
-  } catch {}
   listeners.forEach(listener => listener());
+  if (pendingSave) return;
+  pendingSave = true;
+  window.addEventListener('pagehide', saveTheme);
+  // Let the browser paint first and persist only the latest selection.
+  requestAnimationFrame(() => window.setTimeout(saveTheme, 0));
 }
 
 export default function ThemeToggle({

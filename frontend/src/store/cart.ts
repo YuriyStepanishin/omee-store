@@ -19,6 +19,30 @@ interface CartState {
     clearCart: () => void;
 }
 const safeQty = (qty: number) => Number.isFinite(qty) ? Math.min(99, Math.max(1, Math.floor(qty))) : 1;
+// Persist only the guest snapshot. Opening the dialog and account sync
+// change other fields without changing this snapshot.
+const storage = createJSONStorage<{ items: CartItem[] }>(() => localStorage);
+let savedItems: CartItem[] | undefined;
+const cartStorage = storage && {
+    getItem: storage.getItem,
+    removeItem(key: string) {
+        savedItems = undefined;
+        return storage.removeItem(key);
+    },
+    setItem(key: string, value: Parameters<typeof storage.setItem>[1]) {
+        const items = value.state.items;
+        if (items === savedItems) return;
+        if (savedItems && items.length === savedItems.length &&
+            items.every((item, i) => item.productId === savedItems?.[i].productId && item.qty === savedItems[i].qty)) {
+            savedItems = items;
+            return;
+        }
+        const result = storage.setItem(key, value);
+        savedItems = items;
+        return result;
+    },
+};
+
 export const useCartStore = create<CartState>()(persist((set) => ({
     ownerId:null,
     guestItems:[],
@@ -34,10 +58,12 @@ export const useCartStore = create<CartState>()(persist((set) => ({
     removeFromCart: (id) => set(state => ({ items: state.items.filter(i => i.productId !== id) })),
     changeQty: (id, qty) => set(state => ({ items: state.items.map(i => i.productId === id ? { ...i, qty: safeQty(qty) } : i) })),
     clearCart: () => set({ items: [] })
-}), { name: 'kss_cart_v2', storage: createJSONStorage(() => localStorage), skipHydration: true, partialize: state => ({ items: state.ownerId ? state.guestItems : state.items }), merge: (persisted, current) => { const raw = (persisted as {
+}), { name: 'kss_cart_v2', storage: cartStorage, skipHydration: true, partialize: state => ({ items: state.ownerId ? state.guestItems : state.items }), merge: (persisted, current) => { const raw = (persisted as {
         items?: unknown;
     })?.items; const unique = new Map<string, CartItem>(); if (Array.isArray(raw))
         for (const item of raw) {
             if (item && typeof item.productId === 'string' && Number.isInteger(item.qty) && item.qty > 0 && item.qty <= 99)
                 unique.set(item.productId, item);
-        } return { ...current, items: [...unique.values()] }; } }));
+        }
+        savedItems = [...unique.values()];
+        return { ...current, items: savedItems }; } }));

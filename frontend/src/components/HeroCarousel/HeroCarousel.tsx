@@ -106,6 +106,7 @@ export default function HeroCarousel({ banners }: { banners: HeroBanner[] }) {
             </li>
           ))}
         </ul>
+      </div>
         {count > 1 && <>
         <button
           type="button"
@@ -124,7 +125,6 @@ export default function HeroCarousel({ banners }: { banners: HeroBanner[] }) {
           ›
         </button>
         </>}
-      </div>
       {count > 1 && <div className={css.dots}>
         {banners.map((slide, i) => (
           <button

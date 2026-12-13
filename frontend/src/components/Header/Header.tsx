@@ -4,7 +4,7 @@ import { useAuthStore } from '@/store/auth';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { useCart } from '@/hooks/useCart';
+import { useCartStore } from '@/store/cart';
 import CartIcon from '@/components/CartIcon/CartIcon';
 import AdminIcon from '@/app/admin/AdminIcon';
 import Container from '../Container/Container';
@@ -51,7 +51,8 @@ export default function Header() {
   const open = openForPath !== null && openForPath === pathname;
   const header = useRef<HTMLElement>(null);
   const menu = useRef<HTMLButtonElement>(null);
-  const { itemsCount, openCart } = useCart();
+  const itemsCount = useCartStore(state => state.items.reduce((sum, item) => sum + item.qty, 0));
+  const openCart = useCartStore(state => state.openCart);
   const { ids } = useFavorites();
   const accountLabel = user ? user.name.trim() || user.email : 'Увійти';
   const accountHref = user ? '/profile' : '/login';
@@ -82,13 +83,13 @@ export default function Header() {
     <Link
       className={css.accountShortcut}
       href="/profile/wishlist"
-      aria-label={`Список бажань${user ? `: ${ids.length}` : ''}`}
+      aria-label={`Список бажань${user ? `: ${ids.size}` : ''}`}
       title="Список бажань"
       onClick={closeMenu}
     >
       {wishlistIcon}
-      {user && ids.length > 0 && (
-        <span className={css.shortcutCount}>{ids.length}</span>
+      {user && ids.size > 0 && (
+        <span className={css.shortcutCount}>{ids.size}</span>
       )}
     </Link>
   );
@@ -245,7 +246,7 @@ export default function Header() {
               </Link>
               <Link href="/profile/wishlist" className={css.mobileMenuAction} onClick={closeMenu}>
                 {wishlistIcon}
-                <span>Список бажань{user && ids.length > 0 ? ` (${ids.length})` : ''}</span>
+                <span>Список бажань{user && ids.size > 0 ? ` (${ids.size})` : ''}</span>
               </Link>
               <button
                 type="button"

@@ -10,8 +10,9 @@ import DeliveryFields, {
 import ProductPhoto from '@/components/ProductPhoto/ProductPhoto';
 import { packagingLabel, withPackaging } from '@/components/ProductCard/productPackaging';
 import { canAddProduct } from '@/components/ProductCard/ProductCard';
-import { useCart } from '@/hooks/useCart';
-import { checkoutOrder, fetchCatalog, fetchCartProducts } from '@/services/storeApi';
+import { useShallow } from 'zustand/react/shallow';
+import { useCartStore } from '@/store/cart';
+import { checkoutOrder, fetchStoreInfo, fetchCartProducts } from '@/services/storeApi';
 import {
   DELIVERY_CARRIERS,
   DELIVERY_TYPE_LABELS,
@@ -54,22 +55,32 @@ const money = (value: number) =>
   );
 const maxQty = (product: Product) => Math.min(99, product.stock || 99);
 
+const emptyCart: ReturnType<typeof useCartStore.getState>['items'] = [];
+
 export default function CartModal() {
   const dialog = useRef<HTMLDialogElement>(null);
   const lock = useRef(false);
   const queryClient = useQueryClient();
   const { items, isOpen, closeCart, changeQty, removeFromCart, clearCart, syncing } =
-    useCart();
+    useCartStore(useShallow(state => ({
+      items: state.isOpen ? state.items : emptyCart,
+      isOpen: state.isOpen,
+      syncing: state.isOpen && state.syncing,
+      closeCart: state.closeCart,
+      changeQty: state.changeQty,
+      removeFromCart: state.removeFromCart,
+      clearCart: state.clearCart,
+    })));
   const {
     data: catalog,
     error: catalogError,
     refetch,
   } = useQuery({
-    queryKey: ['catalog', 'public'],
-    queryFn: fetchCatalog,
+    queryKey: ['catalog', 'info'],
+    queryFn: fetchStoreInfo,
     enabled: isOpen,
   });
-  const cartIds=items.map(item=>item.productId).sort();
+  const cartIds = isOpen ? items.map(item => item.productId).sort() : [];
   const cartProducts=useQuery({queryKey:['cart-products',cartIds],queryFn:()=>fetchCartProducts(cartIds),enabled:isOpen&&cartIds.length>0,staleTime:30_000});
   const [step, setStep] = useState<Step>('cart');
   const [mode, setMode] = useState<Mode>('delivery');
@@ -114,7 +125,7 @@ export default function CartModal() {
     }
   }, [isOpen]);
 
-  const productsLoaded = cartProducts.isSuccess;
+  const productsLoaded = isOpen && cartProducts.isSuccess;
   const lines = productsLoaded ? items.map(item => {
     const base = cartProducts.data?.products.find(product =>
       product.id === item.productId ||

@@ -10,7 +10,7 @@ import {fetchMyOrders,fetchFavorites} from '@/services/account';
 import ProductCard from '@/components/ProductCard/ProductCard';
 import ProductModal from '@/components/ProductModal/ProductModal';
 import type {Product} from '@/types/store';
-import {useCart} from '@/hooks/useCart';
+import {useCartStore} from '@/store/cart';
 import css from './Account.module.css';
 import {deliveryLabel,orderStatusLabel,paymentMethodLabel,paymentState,trackingPage} from '@/constants/order';
 const money=(amount:string|number)=>new Intl.NumberFormat('uk-UA',{style:'currency',currency:'UAH'}).format(Number(amount));
@@ -89,7 +89,7 @@ export function Wishlist() {
   const [selected,setSelected]=useState<Product|null>(null);
   const [startWithReviews,setStartWithReviews]=useState(false);
   const [added,setAdded]=useState('');
-  const {addToCart}=useCart();
+  const addToCart=useCartStore(state=>state.addToCart);
   const client=useQueryClient();
   useEffect(() => {
     if (selected && query.data && !items.some(product => product.id === selected.id)) {
