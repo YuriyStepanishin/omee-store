@@ -28,11 +28,18 @@ export function unseal(row) {
 function sign(data,key) {
   return createHash('sha3-256').update(key).update(data).update(key).digest('base64');
 }
-export function sandboxCheckout(publicKey,privateKey,id) {
+export function paymentMethods(value) {
+  if (value === undefined) return undefined; // Existing merchants inherit LiqPay Checkout defaults.
+  const allowed = ['card', 'gpay', 'apay'];
+  if (!Array.isArray(value) || !value.length || value.some(code => !allowed.includes(code)))
+    throw problem('Виберіть хоча б один доступний спосіб оплати.');
+  return allowed.filter(code => value.includes(code));
+}
+export function sandboxCheckout(publicKey,privateKey,id,methods) {
   const valid=k=>typeof k==='string' && /^sandbox_[a-zA-Z0-9_-]{4,248}$/.test(k);
   if(!valid(publicKey)||!valid(privateKey)||publicKey===privateKey)
     throw problem('Потрібні два різні тестові ключі LiqPay з префіксом sandbox_.');
-  return signedForm({public_key:publicKey},id,100,privateKey);
+  return signedForm({public_key:publicKey,methods},id,100,privateKey);
 }
 export function checkout(row,id,cents) {
   return signedForm(row,id,cents,unseal(row));
@@ -42,6 +49,7 @@ function signedForm(row,id,cents,key) {
   const origin=test ? null : siteOrigin();
   const data=Buffer.from(JSON.stringify({
     version:7, public_key:row.public_key, action:'pay', amount:cents/100, currency:'UAH',
+    paytypes:paymentMethods(row.methods)?.join(','),
     order_id:id, description:'OMEE Store · '+id, language:'uk',
     ...(origin && {server_url:origin+'/api/liqpay/callback',result_url:origin+'/payment?return=1'})
   })).toString('base64');
@@ -50,7 +58,8 @@ function signedForm(row,id,cents,key) {
 export async function preparePayment(client,id,cents) {
   const row=(await client.query('SELECT * FROM liqpay_settings WHERE current_config AND enabled FOR SHARE')).rows[0];
   if(!row || row.public_key.startsWith('sandbox_')) throw problem('Онлайн-оплата недоступна. Оберіть оплату після підтвердження.',409);
-  const form=checkout(row,id,cents);
+  const settings = await client.query("SELECT value FROM site_settings WHERE key='liqpay_methods'");
+  const form=checkout({...row,methods:settings.rows[0]?.value},id,cents);
   await client.query('INSERT INTO liqpay_transactions(order_id,config_id) VALUES($1,$2)',[id,row.id]);
   return form;
 }

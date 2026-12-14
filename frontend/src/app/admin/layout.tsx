@@ -26,7 +26,7 @@ const editing: readonly Section[] = [
   { href: '/admin/settings', icon: 'settings', label: 'Altegio' },
 ];
 const sales: readonly Section[] = [
-  { href: '/admin/payments', icon: 'settings', label: 'Оплата на сайті' },
+  { href: '/admin/payments', icon: 'settings', label: 'Оплата онлайн' },
   { href: '/admin/customers', icon: 'customers', label: 'Клієнти' },
   { href: '/admin/orders', icon: 'orders', label: 'Замовлення' },
   { href: '/admin', icon: 'overview', label: 'Sales-аналітика' },

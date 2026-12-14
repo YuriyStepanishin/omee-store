@@ -305,6 +305,7 @@ test('every new admin operation rejects guests and customers; ADMIN reads DB and
     const operations = [
       ['/admin/payments', 'GET'],
       ['/admin/payments', 'PUT'],
+      ['/admin/payments/merchant', 'PUT'],
       ['/admin/payments/test', 'POST'],
       ['/admin/overview', 'GET'],
       ['/admin/customers', 'GET'],
