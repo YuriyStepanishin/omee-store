@@ -69,3 +69,6 @@
 }
 .paymentMark { flex: none; width: 40px; height: auto; background: white; border-radius: 2px; vertical-align: middle; }
 dd .paymentMark { margin-inline-end: 8px; }
+.consent { display:flex; gap:10px; align-items:center; margin:16px 0; }
+.consent input { width:20px; height:20px; flex:none; }
+.consent a { text-decoration:underline; }

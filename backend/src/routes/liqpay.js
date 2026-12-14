@@ -2,7 +2,7 @@ import {Router,urlencoded} from 'express';
 import {randomUUID} from 'node:crypto';
 import {getPool} from '../config/db.js';
 import {requireRole} from '../middleware/auth.js';
-import {merchantProfile} from '../services/merchant.js';
+import {defaultTerms,getOffer,saveOffer} from '../services/offer.js';
 import {paymentMethods,callback,checkout,masterKey,problem,seal,siteOrigin,unseal,sandboxCheckout} from '../services/liqpay.js';
 
 export function liqpayRoutes(config) {
@@ -42,11 +42,12 @@ export function liqpayRoutes(config) {
        req.get('origin')!=='http://'+req.get('host')) return res.sendStatus(403);
     next();
   });
-  router.put(path+'/merchant',async(req,res)=>{
-    const profile=merchantProfile(req.body);
-    await pool().query(`INSERT INTO site_settings(key,value) VALUES('liqpay_merchant',$1::jsonb)
-      ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,[JSON.stringify(profile)]);
-    res.json(profile);
+  router.get(path+'/offer',async(req,res)=>{
+    const [draft,current]=await Promise.all([getOffer(pool(),'offer_draft'),getOffer(pool())]);
+    res.json({draft:draft??current??{legalName:'',taxId:'',address:'',email:'omee.store.km@gmail.com',phone:'+380967580206',terms:defaultTerms},current});
+  });
+  router.put(path+'/offer',async(req,res)=>{
+    res.json(await saveOffer(pool(),req.body));
   });
   router.get(path,async(req,res)=>{
     let encryption=false,origin='',database=true,row;
@@ -54,10 +55,8 @@ export function liqpayRoutes(config) {
     try {origin=siteOrigin();} catch {}
     try {row=await current();} catch(error) {if(error.code!=='42P01')throw error;database=false;}
     if(row && encryption) {try {unseal(row);} catch {encryption=false;}}
-    const {rows}=await pool().query("SELECT key,value FROM site_settings WHERE key IN ('liqpay_merchant','liqpay_methods')");
-    const merchant=rows.find(r=>r.key==='liqpay_merchant')?.value;
-    const methods=rows.find(r=>r.key==='liqpay_methods')?.value;
-    res.json({database,encryption,origin,merchant,methods,publicKey:row?.public_key??'',enabled:!!row?.enabled});
+    const methods=row?.methods??undefined;
+    res.json({database,encryption,origin,methods,publicKey:row?.public_key??'',enabled:!!row?.enabled});
   });
   router.put(path,async(req,res)=>{
     const {publicKey,privateKey,enabled}=req.body ?? {};

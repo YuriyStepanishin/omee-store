@@ -757,20 +757,13 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
                 <article id="returns">
                   <h4>Повернення</h4>
                   <p>
-                    Для звернення щодо повернення або обміну зв’яжіться з
-                    магазином через контакти в особистому кабінеті чи на сайті.
-                    Умови залежать від виду товару та вимог законодавства
-                    України.
+                    Для обміну або повернення напишіть на{' '}
+                    <a href="mailto:omee.store.km@gmail.com">omee.store.km@gmail.com</a> та вкажіть номер замовлення.
                   </p>
                 </article>
-                <article id="offer">
-                  <h4>Договір оферти</h4>
-                  <p>
-                    Повний текст публічної оферти готується до публікації. До
-                    його затвердження цей блок не є договором і не замінює
-                    юридичних умов продажу.
-                  </p>
-                </article>
+                {info?.offerVersion && <article id="offer">
+                  <h4><Link href="/offer">Договір публічної оферти →</Link></h4>
+                </article>}
               </div>
             </div>
           </div>

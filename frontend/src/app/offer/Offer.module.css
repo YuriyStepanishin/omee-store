@@ -1,0 +1,16 @@
+.page { width:min(850px, 100% - 32px); margin:40px auto 72px; }
+.document { min-width:0; overflow-wrap:anywhere; margin:24px auto; line-height:1.7; }
+.document header { padding:clamp(20px,4vw,42px); background:var(--color-bg-alt); border-radius:18px; }
+.document header span { font-weight:700; letter-spacing:.13em; font-size:12px; }
+.document h1 { font-size:clamp(26px,4vw,42px); margin:12px 0; }
+.document section { padding:24px 0; border-bottom:1px solid var(--color-border); }
+.document h2 { font-size:clamp(17px,2.4vw,21px); margin-bottom:12px; }
+.document p + p { margin-top:10px; }
+.document a, .page a { text-decoration:underline; text-underline-offset:3px; }
+.page nav { display:flex; flex-wrap:wrap; gap:20px; }
+.editor { width:100%; font:inherit; padding:14px; border:1px solid var(--color-border); border-radius:10px; resize:vertical; }
+@media print {
+  :global(body):has(.page) :global(header):not(.document header),
+  :global(body):has(.page) :global(footer), .page nav, .page > a { display:none; }
+  .document h2 { break-after:avoid; }
+}

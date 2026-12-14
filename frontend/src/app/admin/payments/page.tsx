@@ -5,14 +5,14 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {http} from '@/services/http';
 import {openLiqPay,type Checkout} from '@/services/liqpay';
 import {PaymentMarks} from '@/components/LiqPayLogo/PaymentMarks';
-import MerchantForm, {type Merchant} from './MerchantForm';
+import Link from 'next/link';
 import css from '../Admin.module.css';
 import styles from './Payments.module.css';
 
 const options = {card:'Банківська картка',gpay:'Google Pay',apay:'Apple Pay'};
 type Method = keyof typeof options;
 const allMethods = Object.keys(options) as Method[];
-type Settings={merchant?:Merchant;methods?:Method[];database:boolean;encryption:boolean;origin:string;publicKey:string;enabled:boolean};
+type Settings={methods?:Method[];database:boolean;encryption:boolean;origin:string;publicKey:string;enabled:boolean};
 const path='/admin/payments';
 
 export default function Payments(){
@@ -80,7 +80,7 @@ export default function Payments(){
   return <section className={styles.page}>
     <h1 className={css.title}>Оплата онлайн</h1>
     {!settings && !message && <p role="status">Перевіряємо підключення…</p>}
-    {settings && <MerchantForm initial={settings.merchant} />}
+    <Link href="/admin/offer">Договір публічної оферти →</Link>
     <div className={css.panel}>
       <h2 className={styles.provider}>
         <Image src="/payments/liqpay-symbol.svg" width={32} height={32} alt="" unoptimized />
@@ -88,9 +88,6 @@ export default function Payments(){
       </h2>
       {settings && <>
         <p className={styles.status}>{settings.enabled ? (ready && settings.origin ? 'Реальні платежі ввімкнено' : 'Оплата ввімкнена, але сервер не готовий') : 'Онлайн-оплата вимкнена'}</p>
-        <p>Введіть ключі магазину з кабінету LiqPay. Рахунок для зарахування коштів налаштовується в LiqPay.</p>
-        {!canActivate && <p>Для перевірки введіть два тестові ключі sandbox_ і натисніть «Тестова оплата 1 грн». Зберігати їх не потрібно. Реальні платежі можна ввімкнути лише на сайті магазину.</p>}
-        {ready && <p>База даних підключена. Шифрування ключів налаштовано.</p>}
         {!settings.database && <p role="alert">Потрібно застосувати міграцію 017_liqpay.sql.</p>}
         {!settings.encryption && <p role="alert">Перевірте ключ шифрування LIQPAY_ENCRYPTION_KEY на сервері.</p>}
         {!settings.origin && <p>Для реальних платежів потрібна HTTPS-адреса LIQPAY_SITE_ORIGIN.</p>}
@@ -105,8 +102,6 @@ export default function Payments(){
             </label>)}
             <PaymentMarks methods={methods}/>
             {!methods.length && <p role="alert">Виберіть хоча б один спосіб оплати.</p>}
-            <p>Вибір застосовується під час тесту та після збереження підключення. Доступність гаманців залежить від LiqPay, пристрою та браузера покупця. Окремі ключі Google чи Apple тут не потрібні.</p>
-            {!settings.methods && <p>До першого збереження діють налаштування Checkout у LiqPay.</p>}
           </fieldset>
           <label>Публічний ключ (Public key)
             <input required value={key} disabled={busy} onChange={e=>{setKey(e.target.value.trim());setLive(false);}} />

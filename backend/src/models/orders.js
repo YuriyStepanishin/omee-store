@@ -7,7 +7,7 @@ export async function createOrder(pool,payload,userId=null,directory) {
  const customer=payload?.payment;
  if(!customer || !['fullName','phone','email','city','address'].every(key=>typeof customer[key]==='string'&&customer[key].trim()&&customer[key].length<=(key==='address'?300:120))) throw Object.assign(new Error('Заповніть контактні дані й адресу.'),{status:400});
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)||!/^\+?[\d\s()\-]{10,25}$/.test(customer.phone)||customer.phone.replace(/\D/g,'').length<10)throw Object.assign(new Error('Перевірте email і телефон.'),{status:400});
- const comment=paymentComment(customer,true);
+ let comment=paymentComment(customer,true);
  if(!Array.isArray(payload.items)||!payload.items.length||payload.items.length>100)throw Object.assign(new Error('Перевірте кошик.'),{status:400});
  const ids=new Set();
  for(const item of payload.items){if(!item||typeof item.productId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId)||!Number.isInteger(item.qty)||item.qty<1||item.qty>99||ids.has(item.productId))throw Object.assign(new Error('Некоректний товар або кількість.'),{status:400});ids.add(item.productId);}
@@ -17,6 +17,12 @@ export async function createOrder(pool,payload,userId=null,directory) {
  const client=await pool.connect();
  try {
   await client.query('BEGIN');
+  const offer=(await client.query("SELECT value->>'version' AS version FROM site_settings WHERE key='offer_current' FOR SHARE")).rows[0];
+  if (offer?.version) {
+    if (payload.acceptedOffer !== offer.version)
+      throw Object.assign(new Error('Перегляньте чинну редакцію оферти та підтвердьте згоду.'),{status:409});
+    comment=[comment,'Прийнято оферту '+offer.version].filter(Boolean).join(' · ');
+  }
   const {rows}=await client.query(`SELECT p.id,card.name,card.is_active,card.category_id,v.volume_value,v.volume_unit,v.id AS variant_id,v.price,v.stock,v.sku,v.is_active AS variant_active FROM products p JOIN product_variants v ON v.source_product_id=p.id JOIN products card ON card.id=v.product_id JOIN categories c ON c.id=card.category_id WHERE p.id=ANY($1::uuid[]) AND c.is_active AND NOT EXISTS (SELECT 1 FROM product_merge_audit a WHERE a.source_product_id=card.id AND a.canonical_product_id<>card.id) ORDER BY p.id FOR UPDATE OF p,v`,[[...ids]]);
   const lines=payload.items.map(item=>{const p=rows.find(row=>row.id===item.productId);if(!p||!p.is_active||!p.variant_active||p.stock<item.qty||!Number.isFinite(Number(p.price))||Number(p.price)<=0)throw Object.assign(new Error('Товар недоступний або недостатньо залишку.'),{status:409});return {...item,price:p.price,cents:Math.round(Number(p.price)*100),variantId:p.variant_id};});
   const totalCents=lines.reduce((sum,line)=>sum+line.cents*line.qty,0);

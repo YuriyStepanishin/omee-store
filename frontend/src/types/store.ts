@@ -46,6 +46,7 @@ export interface StoryArticle {
     date: string;
 }
 export interface BrandInfo {
+    offerVersion?: string | null;
     heading: string;
     description: string;
     points: string[];
@@ -91,6 +92,7 @@ export interface PaymentPayload {
     deliveryType?: DeliveryType;
 }
 export interface CheckoutPayload {
+    acceptedOffer?: string;
     items: Array<{
         productId: string;
         qty: number;

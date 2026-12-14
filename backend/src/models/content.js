@@ -36,9 +36,11 @@ export function contentRepository(pool) {
     async publicInfo() {
       try {
         const result = await pool.query(
-          "SELECT value FROM site_settings WHERE key='info'"
+          `SELECT (SELECT value FROM site_settings WHERE key='info') AS value,
+            (SELECT value->>'version' FROM site_settings WHERE key='offer_current') AS version`
         );
-        return siteInfo(result.rows[0]?.value);
+        const row=result.rows[0];
+        return {...siteInfo(row?.value),offerVersion:row?.version??null};
       } catch (error) {
         if (error.code === '42P01') return infoDefault;
         throw error;

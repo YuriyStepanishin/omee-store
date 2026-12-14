@@ -14,6 +14,7 @@ type Section = {
   paths?: readonly string[];
 };
 const editing: readonly Section[] = [
+  { href: '/admin/offer', icon: 'settings', label: 'Договір оферти' },
   { href: '/admin/hero', icon: 'hero', label: 'Банери' },
   {
     href: '/admin/products',

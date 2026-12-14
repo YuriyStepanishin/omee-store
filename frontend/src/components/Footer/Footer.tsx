@@ -130,6 +130,7 @@ export default function Footer() {
           </div>
 
           <FooterLinks id="footer-customers" title="Покупцям">
+            {info?.offerVersion && <li><Link href="/offer">Договір оферти</Link></li>}
             <li>
               <Link href="/delivery">Доставка</Link>
             </li>
@@ -183,7 +184,7 @@ export default function Footer() {
               >
                 Написати в Telegram
               </a>
-              {info?.email && <a href={'mailto:' + info.email}>{info.email}</a>}
+              <a href={'mailto:' + (info?.email || 'omee.store.km@gmail.com')}>{info?.email || 'omee.store.km@gmail.com'}</a>
             </address>
           </section>
           <aside className={css.mapBanner} aria-label="Ми на Google Maps">

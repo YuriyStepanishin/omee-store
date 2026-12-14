@@ -86,17 +86,3 @@ test('wallet choices are signed and limited to supported LiqPay methods',async()
   assert.equal(live.signature,signature(live.data));
   assert.equal(JSON.parse(Buffer.from(checkout(row,id,100).data,'base64')).paytypes,undefined);
 });
-
-test('merchant drafts, IBAN checksum and identifiers',async()=>{
-  const {merchantProfile}=await import('../src/services/merchant.js');
-  const draft={entity:'fop',iban:'ua21 322313 0000026007233566001',taxId:'0123456789',mcc:'1234',kved:'47.91'};
-  const result=merchantProfile({...draft,privateKey:'never-store',enabled:true});
-  assert.equal(result.iban,'UA213223130000026007233566001');
-  assert.equal(result.privateKey,undefined);
-  assert.equal(result.enabled,undefined);
-  assert.equal(merchantProfile({entity:'company',taxId:'01234567'}).legalName,'');
-  for(const fields of [{taxId:'123'},{entity:'company'},{mcc:'123'},{iban:result.iban.slice(0,-1)+'2'},
-    {site:'http://example.com'},{email:'foo'},{kved:'12'}]){
-    assert.throws(()=>merchantProfile({...draft,...fields}),{status:400});
-  }
-});

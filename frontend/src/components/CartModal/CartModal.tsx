@@ -87,6 +87,9 @@ export default function CartModal() {
   });
   const cartIds = isOpen ? items.map(item => item.productId).sort() : [];
   const cartProducts=useQuery({queryKey:['cart-products',cartIds],queryFn:()=>fetchCartProducts(cartIds),enabled:isOpen&&cartIds.length>0,staleTime:30_000});
+  const [acceptedOffer,setAcceptedOffer]=useState<string>();
+  const offerVersion=catalog?.info.offerVersion;
+  const needsConsent=Boolean(offerVersion && offerVersion!==acceptedOffer);
   const [step, setStep] = useState<Step>('cart');
   const [mode, setMode] = useState<Mode>('delivery');
   const [form, setForm] = useState(defaults);
@@ -175,11 +178,12 @@ export default function CartModal() {
       return;
     }
     setError('');
+    setAcceptedOffer(undefined);
     setStep('confirm');
   }
 
   async function confirmOrder() {
-    if (lock.current || !canOrder) return;
+    if (lock.current || !canOrder || needsConsent) return;
     lock.current = true;
     setBusy(true);
     setError('');
@@ -200,6 +204,7 @@ export default function CartModal() {
             }
           : { ...form, ...directoryRefs };
       const order = await checkoutOrder({
+        acceptedOffer,
         items: orderable.map(({ productId, qty }) => ({ productId, qty })),
         payment: { ...payment, method },
       });
@@ -214,6 +219,7 @@ export default function CartModal() {
       await queryClient.invalidateQueries({ queryKey: ['my-orders'] });
       if (order.checkout) openLiqPay(order.checkout);
     } catch (caught) {
+      void refetch();
       setError(
         caught instanceof Error
           ? caught.message
@@ -534,6 +540,13 @@ export default function CartModal() {
                 {mode === 'delivery' && <><dt>Доставка</dt><dd>За тарифами перевізника</dd></>}
               </dl>
               <p className={css.total}>За товари: {money(total)}</p>
+              {offerVersion && <div className={css.consent}>
+                <input type="checkbox" id="offer-consent" checked={acceptedOffer===offerVersion} disabled={busy}
+                  onChange={e=>setAcceptedOffer(e.target.checked?offerVersion:undefined)}/>
+                <div><label htmlFor="offer-consent">Погоджуюся з умовами </label>
+                  <a href={`/offer?version=${offerVersion}`} target="_blank" rel="noopener noreferrer">публічної оферти</a>
+                </div>
+              </div>}
               {error && (
                 <p role="alert" className={css.warning}>
                   {error}
@@ -554,7 +567,7 @@ export default function CartModal() {
                 <button
                   type="button"
                   className={css.primary}
-                  disabled={busy || !canOrder}
+                  disabled={busy || !canOrder || needsConsent}
                   onClick={() => void confirmOrder()}
                 >
                   {busy
