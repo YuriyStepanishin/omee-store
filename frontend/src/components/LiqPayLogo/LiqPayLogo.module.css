@@ -2,12 +2,12 @@
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
-  padding: 14px;
+  padding: 18px;
   border-radius: 12px;
   background: white;
 }
 .badge img { width: 100px; height: auto; }
 .badge .dark { display: none; }
-:global([data-theme='dark']) .badge { background: #151515; }
+:global([data-theme='dark']) .badge { background: #000; }
 :global([data-theme='dark']) .badge .light { display: none; }
 :global([data-theme='dark']) .badge .dark { display: block; }

@@ -56,6 +56,10 @@ const money = (value: number) =>
   );
 const maxQty = (product: Product) => Math.min(99, product.stock || 99);
 
+function LiqPayMethod() {
+  return <Image className={css.paymentMark} src="/payments/liqpay-method.svg" width={40} height={26} alt="" unoptimized />;
+}
+
 const emptyCart: ReturnType<typeof useCartStore.getState>['items'] = [];
 
 export default function CartModal() {
@@ -475,7 +479,7 @@ export default function CartModal() {
                 {(paymentOptions.data?.enabled || online) && <label><input type="radio" name="payment"
                   disabled={!paymentOptions.data?.enabled} checked={online}
                   onChange={() => setForm({...form, method:'liqpay'})}/>
-                  <Image src="/payments/liqpay-method.svg" width={40} height={26} alt="" unoptimized />
+                  <LiqPayMethod />
                   Онлайн через LiqPay</label>}
                 <label><input type="radio" name="payment" checked={method === 'bank_transfer'}
                   onChange={() => setForm({...form, method:'bank_transfer'})}/>Переказ за реквізитами</label>
@@ -526,7 +530,7 @@ export default function CartModal() {
                 </dd>
                 <dt>Оплата</dt>
                 <dd>
-                  {paymentTitle}{method === 'on_receipt' && ' · Комісію за післяплату сплачує покупець.'}
+                  {method === 'liqpay' && <LiqPayMethod />}{paymentTitle}{method === 'on_receipt' && ' · Комісію за післяплату сплачує покупець.'}
                 </dd>
                 <dt>Підтвердження</dt><dd>{callbackTitle}</dd>
                 {mode === 'delivery' && <><dt>Доставка</dt><dd>За тарифами перевізника</dd></>}
