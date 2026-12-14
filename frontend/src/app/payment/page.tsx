@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ActivePaymentMarks } from '@/components/LiqPayLogo/PaymentMarks';
 import LiqPayLogo from '@/components/LiqPayLogo/LiqPayLogo';
 import Link from 'next/link';
 import OpenCartButton from '@/components/OpenCartButton/OpenCartButton';
@@ -13,6 +14,7 @@ export default async function Payment({searchParams}:{searchParams:Promise<{retu
       <p>Для Нової пошти доступна післяплата без авансу. При отриманні ви оплачуєте товар, доставку й комісію за переказ за тарифами перевізника.</p>
       <p>Якщо виберете переказ за реквізитами, менеджер надасть їх після оформлення замовлення.</p>
       <LiqPayLogo />
+      <ActivePaymentMarks />
       <p>Якщо під час оформлення замовлення доступна онлайн-оплата, магазин перенаправить вас на захищену сторінку LiqPay. Оберіть один із запропонованих там способів оплати. Вартість доставки узгоджується окремо.</p>
       {returned && <Link href="/profile/orders">Мої замовлення</Link>}
       <OpenCartButton className={css.cartLink}>

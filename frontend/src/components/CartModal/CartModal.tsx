@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { http } from '@/services/http';
+import { PaymentMarks, usePaymentOptions } from '@/components/LiqPayLogo/PaymentMarks';
 import { openLiqPay, type Checkout } from '@/services/liqpay';
 import CartIcon from '@/components/CartIcon/CartIcon';
 import DeliveryFields, {
@@ -91,12 +91,8 @@ export default function CartModal() {
   const [mode, setMode] = useState<Mode>('delivery');
   const [form, setForm] = useState(defaults);
   const [checkout, setCheckout] = useState<Checkout>();
-  const paymentOptions = useQuery({
-    queryKey: ['payment-options'],
-    enabled: isOpen,
-    retry: false,
-    queryFn: async () => (await http.get<{enabled:boolean}>('/liqpay')).data,
-  });
+  const paymentOptions = usePaymentOptions(isOpen);
+  const activeMethods = paymentOptions.data?.enabled && !paymentOptions.isError ? paymentOptions.data.methods : undefined;
   const codAvailable = mode === 'delivery' && form.deliveryCarrier === 'nova_poshta';
   const method = form.method === 'on_receipt' && !codAvailable ? 'on_confirmation' : form.method;
   const paymentTitle = method === 'on_confirmation' ? 'Після підтвердження менеджером' : method === 'on_receipt' ? 'Післяплата' : method === 'liqpay' ? 'Онлайн через LiqPay' : 'Переказ за реквізитами';
@@ -483,6 +479,7 @@ export default function CartModal() {
                   Онлайн через LiqPay</label>}
                 <label><input type="radio" name="payment" checked={method === 'bank_transfer'}
                   onChange={() => setForm({...form, method:'bank_transfer'})}/>Переказ за реквізитами</label>
+                {online && <PaymentMarks methods={activeMethods} />}
                 {method === 'on_receipt' && <small>Без авансу. При отриманні ви сплачуєте {money(total)} за товари, доставку й комісію за післяплату за тарифами перевізника.</small>}
                 {method === 'bank_transfer' && <small>Менеджер надасть реквізити після оформлення замовлення.</small>}
               </fieldset>
@@ -530,6 +527,7 @@ export default function CartModal() {
                 </dd>
                 <dt>Оплата</dt>
                 <dd>
+                  {method === 'liqpay' && <PaymentMarks methods={activeMethods} />}
                   {method === 'liqpay' && <LiqPayMethod />}{paymentTitle}{method === 'on_receipt' && ' · Комісію за післяплату сплачує покупець.'}
                 </dd>
                 <dt>Підтвердження</dt><dd>{callbackTitle}</dd>

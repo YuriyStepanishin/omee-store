@@ -9,19 +9,22 @@ export function liqpayRoutes(config) {
   const router=Router();
   const pool=()=>getPool(config.databaseUrl);
   async function current() {
-    return (await pool().query('SELECT * FROM liqpay_settings WHERE current_config')).rows[0];
+    return (await pool().query("SELECT *, (SELECT value FROM site_settings WHERE key='liqpay_methods') AS methods FROM liqpay_settings WHERE current_config")).rows[0];
   }
   router.get('/liqpay',async(req,res)=>{
     res.set('Cache-Control','no-store');
-    let enabled=false;
+    let enabled=false,methods=[];
     try {
       siteOrigin(); masterKey();
       if(config.mode==='postgres'){
         const row=await current();
-        enabled=Boolean(row?.enabled && !row.public_key.startsWith('sandbox_') && unseal(row));
+        if(row?.enabled && !row.public_key.startsWith('sandbox_') && unseal(row)) {
+          methods=paymentMethods(row.methods ?? undefined) ?? [];
+          enabled=true;
+        }
       }
     } catch { /* Checkout after confirmation remains available. */ }
-    res.json({enabled});
+    res.json({enabled,methods});
   });
   router.post('/liqpay/callback',urlencoded({extended:false,limit:'32kb'}),async(req,res)=>{
     if(config.mode!=='postgres')return res.sendStatus(503);

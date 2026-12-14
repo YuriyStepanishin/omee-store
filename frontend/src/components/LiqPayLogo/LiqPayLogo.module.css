@@ -11,3 +11,12 @@
 :global([data-theme='dark']) .badge { background: #000; }
 :global([data-theme='dark']) .badge .light { display: none; }
 :global([data-theme='dark']) .badge .dark { display: block; }
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  padding-block: 8px;
+  max-width: 100%;
+}
+.marks img { height: auto; flex: none; }

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {http} from '@/services/http';
 import {openLiqPay,type Checkout} from '@/services/liqpay';
+import {PaymentMarks} from '@/components/LiqPayLogo/PaymentMarks';
 import MerchantForm, {type Merchant} from './MerchantForm';
 import css from '../Admin.module.css';
 import styles from './Payments.module.css';
@@ -102,6 +103,7 @@ export default function Payments(){
                 onChange={e=>setMethods(e.target.checked?[...methods,code]:methods.filter(item=>item!==code))}/>
               {options[code]}
             </label>)}
+            <PaymentMarks methods={methods}/>
             {!methods.length && <p role="alert">Виберіть хоча б один спосіб оплати.</p>}
             <p>Вибір застосовується під час тесту та після збереження підключення. Доступність гаманців залежить від LiqPay, пристрою та браузера покупця. Окремі ключі Google чи Apple тут не потрібні.</p>
             {!settings.methods && <p>До першого збереження діють налаштування Checkout у LiqPay.</p>}
