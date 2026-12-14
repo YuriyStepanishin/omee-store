@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {http} from '@/services/http';
@@ -80,7 +81,10 @@ export default function Payments(){
     {!settings && !message && <p role="status">Перевіряємо підключення…</p>}
     {settings && <MerchantForm initial={settings.merchant} />}
     <div className={css.panel}>
-      <h2>Підключення LiqPay · ПриватБанк</h2>
+      <h2 className={styles.provider}>
+        <Image src="/payments/liqpay-symbol.svg" width={32} height={32} alt="" unoptimized />
+        Підключення LiqPay · ПриватБанк
+      </h2>
       {settings && <>
         <p className={styles.status}>{settings.enabled ? (ready && settings.origin ? 'Реальні платежі ввімкнено' : 'Оплата ввімкнена, але сервер не готовий') : 'Онлайн-оплата вимкнена'}</p>
         <p>Введіть ключі магазину з кабінету LiqPay. Рахунок для зарахування коштів налаштовується в LiqPay.</p>

@@ -32,3 +32,4 @@
   .form fieldset { padding: 12px; }
   .form input:not([type=checkbox]), .form select { font-size: 16px; }
 }
+.page .provider { display: flex; align-items: center; gap: 12px; }

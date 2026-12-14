@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '@/services/http';
@@ -473,7 +474,9 @@ export default function CartModal() {
                   onChange={() => setForm({...form, method:'on_receipt'})}/>Післяплата</label>}
                 {(paymentOptions.data?.enabled || online) && <label><input type="radio" name="payment"
                   disabled={!paymentOptions.data?.enabled} checked={online}
-                  onChange={() => setForm({...form, method:'liqpay'})}/>Онлайн через LiqPay</label>}
+                  onChange={() => setForm({...form, method:'liqpay'})}/>
+                  <Image src="/payments/liqpay-method.svg" width={40} height={26} alt="" unoptimized />
+                  Онлайн через LiqPay</label>}
                 <label><input type="radio" name="payment" checked={method === 'bank_transfer'}
                   onChange={() => setForm({...form, method:'bank_transfer'})}/>Переказ за реквізитами</label>
                 {method === 'on_receipt' && <small>Без авансу. При отриманні ви сплачуєте {money(total)} за товари, доставку й комісію за післяплату за тарифами перевізника.</small>}

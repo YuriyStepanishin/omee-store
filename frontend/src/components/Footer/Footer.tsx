@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import LiqPayLogo from '@/components/LiqPayLogo/LiqPayLogo';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { fetchStoreInfo } from '@/services/storeApi';
@@ -133,6 +134,9 @@ export default function Footer() {
             </li>
             <li>
               <Link href="/payment">Оплата</Link>
+            </li>
+            <li>
+              <Link href="/payment" aria-label="Умови оплати через LiqPay"><LiqPayLogo /></Link>
             </li>
           </FooterLinks>
 
