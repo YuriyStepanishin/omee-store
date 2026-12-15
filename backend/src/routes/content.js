@@ -1,3 +1,4 @@
+import {readConditions,saveConditions} from '../services/conditions.js';
 import {Router} from 'express';
 import {importHairMedia} from '../services/importHairMedia.js';
 import {getPool} from '../config/db.js';
@@ -9,6 +10,17 @@ import {verifyUploadedUrls} from '../services/cloudinaryUploads.js';
 export function contentRoutes(config){
  const router=Router();
  router.use('/admin/content',requireRole(config,'ADMIN'));
+ const conditionsPath='/admin/content/conditions';
+ router.use(conditionsPath,(req,res,next)=>{
+   res.set('Cache-Control','no-store');
+   if(config.mode!=='postgres')return res.sendStatus(503);
+   next();
+ });
+ router.get(conditionsPath,async(req,res)=>res.json(await readConditions(getPool(config.databaseUrl))));
+ router.put(conditionsPath,async(req,res)=>{
+   if(!req.is('application/json') || req.get('sec-fetch-site')==='cross-site')return res.sendStatus(403);
+   res.json(await saveConditions(getPool(config.databaseUrl),req.body));
+ });
  const repo=()=>contentRepository(getPool(config.databaseUrl));
  router.post('/admin/content/media/import-hair-care',async(req,res)=>{
   if(config.mode!=='postgres')return res.status(503).json({message:'Імпорт потребує PostgreSQL.'});

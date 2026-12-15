@@ -1,5 +1,6 @@
 'use client';
 import HeroCarousel from '@/components/HeroCarousel/HeroCarousel';
+import { ConditionText } from '@/components/DeliveryInfo/Conditions';
 import DeliveryInfo from '@/components/DeliveryInfo/DeliveryInfo';
 import Reviews from '@/components/Reviews/Reviews';
 import MediaGrid from '@/components/MediaPreview/MediaGrid';
@@ -755,11 +756,8 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
                   </p>
                 </article>
                 <article id="returns">
-                  <h4>Повернення</h4>
-                  <p>
-                    Для обміну або повернення напишіть на{' '}
-                    <a href="mailto:omee.store.km@gmail.com">omee.store.km@gmail.com</a> та вкажіть номер замовлення.
-                  </p>
+                  <h4><Link href="/returns">Повернення →</Link></h4>
+                  <p><ConditionText field="returns" /></p>
                 </article>
                 {info?.offerVersion && <article id="offer">
                   <h4><Link href="/offer">Договір публічної оферти →</Link></h4>

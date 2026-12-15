@@ -46,6 +46,7 @@ export interface StoryArticle {
     date: string;
 }
 export interface BrandInfo {
+    conditions?: { delivery: string; pickup: string; returns: string } | null;
     offerVersion?: string | null;
     heading: string;
     description: string;

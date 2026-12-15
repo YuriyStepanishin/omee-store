@@ -135,6 +135,9 @@ export default function Footer() {
               <Link href="/delivery">Доставка</Link>
             </li>
             <li>
+              <Link href="/returns">Повернення</Link>
+            </li>
+            <li>
               <Link href="/payment">Оплата</Link>
             </li>
             <li>

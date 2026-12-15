@@ -1,5 +1,6 @@
 'use client';
 
+import { ConditionText } from './Conditions';
 import Image from 'next/image';
 import { useId, useState } from 'react';
 import css from '@/components/shared/InfoPage.module.css';
@@ -94,16 +95,12 @@ export default function DeliveryInfo({
           data-open={pickupOpen}
           data-hover-dismissed={hoverDismissed}
         >
-          Замовлення можна забрати у студії за адресою: м. Хмельницький, вул.
-          Зарічанська,13 (IQ центр), офіс 210.
+          <ConditionText field="pickup" />
         </p>
       </div>
 
       <p>
-        Оберіть населений пункт і пункт отримання з довідника, якщо він
-        доступний, або введіть адресу вручну. Для кур’єра вкажіть вулицю,
-        будинок і, за наявності, квартиру. Вартість і термін доставки уточнимо
-        під час підтвердження замовлення.
+        <ConditionText field="delivery" />
       </p>
     </section>
   );
