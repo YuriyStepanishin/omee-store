@@ -9,7 +9,7 @@ import FavoriteButton from '../ProductCard/FavoriteButton';
 import ProductBadges from '../ProductBadges/ProductBadges';
 import Reviews from '../Reviews/Reviews';
 import {availableVariants, initialPackaging, withPackaging} from '../ProductCard/productPackaging';
-export default function ProductModal({cartNotice,product:p,busy,added,onAdd,onClose,initialVariantId,startWithReviews=false}:{cartNotice?:React.ReactNode;product:Product;busy:boolean;added:boolean;onAdd:(sourceProductId?:string)=>void;onClose:()=>void;initialVariantId?:string;startWithReviews?:boolean}){
+export default function ProductModal({standalone=false,cartNotice,product:p,busy,added,onAdd,onClose,initialVariantId,startWithReviews=false}:{standalone?:boolean;cartNotice?:React.ReactNode;product:Product;busy:boolean;added:boolean;onAdd:(sourceProductId?:string)=>void;onClose:()=>void;initialVariantId?:string;startWithReviews?:boolean}){
  const dialog=useRef<HTMLDialogElement>(null);
  const reviews=useRef<HTMLDivElement>(null);
  const titleId=useId();const [selected,setSelected]=useState(0);
@@ -31,20 +31,25 @@ export default function ProductModal({cartNotice,product:p,busy,added,onAdd,onCl
   }
  },[startWithReviews]);
  const close=()=>dialog.current?.close();
- return <dialog ref={dialog} className={css.dialog} aria-labelledby={titleId} onClose={()=>{if(!dialog.current?.open)onClose();}} onClick={event=>{
-  if(event.target!==event.currentTarget)return;const r=event.currentTarget.getBoundingClientRect();
-  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();
- }}>
-  <button type="button" className={css.close} aria-label="Закрити картку товару" onClick={close} autoFocus><svg className={css.closeIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg></button>
+ const Heading = standalone ? 'h1' : 'h2';
+ const content = (
   <div className={css.layout}>
    <div className={css.gallery}><div className={css.photoFrame}><ProductPhoto className={css.mainPhoto} image={images[selected]||''} alt={p.title} loading="eager"/><ProductBadges badges={p.badges}/></div>{images.length>1&&<div className={css.thumbnails} aria-label="Фотографії товару">{images.map((image,index)=><button key={image} type="button" aria-label={`Фото ${index+1}: ${p.title}`} aria-pressed={selected===index} onClick={()=>setSelected(index)}><ProductPhoto className={css.thumbnail} image={image} alt=""/></button>)}</div>}</div>
-   <div className={css.info}><p className={css.brand}>{p.brand}</p><h2 id={titleId}>{p.title}</h2><p className={css.sku}>Артикул: {chosen.sku}</p><PackagingOptions variants={variants} selected={variant} onSelect={option => { setVariantId(option.id); setSelected(0); }} />{p.groups?.length?<p className={css.groups}>{p.groups.join(' · ')}</p>:null}<div className={css.purchase}><ProductPrice product={chosen}/><CartButton product={chosen} busy={busy} added={added} onAdd={()=>onAdd(variant?.sourceProductId)}/><FavoriteButton productId={p.id} title={p.title}/></div>{cartNotice===undefined&&added&&<p role="status" className={css.added}>Товар додано до кошика.</p>}
+   <div className={css.info}><p className={css.brand}>{p.brand}</p><Heading id={titleId}>{p.title}</Heading><p className={css.sku}>Артикул: {chosen.sku}</p><PackagingOptions variants={variants} selected={variant} onSelect={option => { setVariantId(option.id); setSelected(0); }} />{p.groups?.length?<p className={css.groups}>{p.groups.join(' · ')}</p>:null}<div className={css.purchase}><ProductPrice product={chosen}/><CartButton product={chosen} busy={busy} added={added} onAdd={()=>onAdd(variant?.sourceProductId)}/><FavoriteButton productId={p.id} title={p.title}/></div>{cartNotice===undefined&&added&&<p role="status" className={css.added}>Товар додано до кошика.</p>}
     {p.description&&<section><h3>Опис</h3><p>{p.description}</p></section>}
     {Object.keys(p.characteristics||{}).length>0&&<section><h3>Характеристики</h3><dl>{Object.entries(p.characteristics||{}).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl></section>}
     {p.details?.map(detail=><section key={detail.label}><h3>{detail.label}</h3><p>{detail.text}</p></section>)}
     {p.isPublished===true&&<div ref={reviews} tabIndex={-1}><Reviews productId={p.id}/></div>}
    </div>
   </div>
+ );
+ if (standalone) return <>{content}{cartNotice}</>;
+ return <dialog ref={dialog} className={css.dialog} aria-labelledby={titleId} onClose={()=>{if(!dialog.current?.open)onClose();}} onClick={event=>{
+  if(event.target!==event.currentTarget)return;const r=event.currentTarget.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();
+ }}>
+  <button type="button" className={css.close} aria-label="Закрити картку товару" onClick={close} autoFocus><svg className={css.closeIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg></button>
+  {content}
  {cartNotice}
  </dialog>;
 }

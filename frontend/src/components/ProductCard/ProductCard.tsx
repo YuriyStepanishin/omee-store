@@ -1,4 +1,5 @@
 'use client';
+import { productPath } from '@/constants/site';
 import { useState } from 'react';
 import type { Product } from '@/types/store';
 import CartIcon from '@/components/CartIcon/CartIcon';
@@ -168,13 +169,13 @@ export default function ProductCard({
       </div>
       {p.isPublished !== true && <span className={css.badge}>Чернетка</span>}
       <h3>
-        <button
-          type="button"
-          className={css.title}
-          onClick={() => onOpen(undefined, variant?.id)}
-        >
-          {p.title}
-        </button>
+        {p.isPublished ? (
+          <a className={css.title} href={productPath(p.id)}>{p.title}</a>
+        ) : (
+          <button type="button" className={css.title} onClick={() => onOpen(undefined, variant?.id)}>
+            {p.title}
+          </button>
+        )}
       </h3>
       {p.isPublished === true && (
         <button

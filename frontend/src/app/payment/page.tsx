@@ -4,7 +4,7 @@ import LiqPayLogo from '@/components/LiqPayLogo/LiqPayLogo';
 import Link from 'next/link';
 import OpenCartButton from '@/components/OpenCartButton/OpenCartButton';
 import css from '@/components/shared/InfoPage.module.css';
-export const metadata: Metadata = { title: 'Оплата' };
+export const metadata: Metadata = { alternates: { canonical: '/payment' },  title: 'Оплата' };
 export default async function Payment({searchParams}:{searchParams:Promise<{return?:string}>}) {
   const returned = (await searchParams).return === '1';
   return (

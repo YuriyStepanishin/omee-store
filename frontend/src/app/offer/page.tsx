@@ -5,7 +5,7 @@ import OfferDocument from './OfferDocument';
 import styles from './Offer.module.css';
 
 export const dynamic='force-dynamic';
-export const metadata={title:'Договір публічної оферти · OMEE Store'};
+export const metadata={ alternates: { canonical: '/offer' }, title:'Договір публічної оферти · OMEE Store'};
 
 export default async function OfferPage({searchParams}:{searchParams:Promise<{version?:string}>}){
   const {version}=await searchParams;

@@ -5,7 +5,7 @@ import {getArticles,getMedia} from '@/services/articles.server';
 import MediaGrid from '@/components/MediaPreview/MediaGrid';
 import css from './Blog.module.css';
 export const dynamic='force-dynamic';
-export const metadata:Metadata={title:'Журнал',description:'Журнал omee store: відео, фото й поради з догляду за волоссям.'};
+export const metadata:Metadata={ alternates: { canonical: '/blog' }, title:'Журнал',description:'Журнал omee store: відео, фото й поради з догляду за волоссям.'};
 async function readSection<T>(load: () => Promise<T>) {
   try {
     return await load();

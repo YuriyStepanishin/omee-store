@@ -1,3 +1,4 @@
+import { siteOrigin } from '@/constants/site';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
@@ -10,6 +11,7 @@ import {BRAND} from '@/constants/brand';
 const manrope = localFont({src:'./fonts/Manrope.ttf',variable:'--font-manrope',weight:'200 800',display:'swap'});
 const unbounded = localFont({src:'./fonts/Unbounded.ttf',variable:'--font-unbounded',weight:'200 900',display:'swap',preload:false});
 export const metadata: Metadata = {
+ metadataBase: new URL(siteOrigin),
  title:{default:BRAND.name,template:`%s | ${BRAND.name}`},
  description:BRAND.description,
  applicationName:BRAND.name,

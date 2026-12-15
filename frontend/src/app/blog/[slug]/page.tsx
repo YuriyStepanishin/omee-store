@@ -9,7 +9,7 @@ const loadArticle=cache(getArticle);
 type Props={params:Promise<{slug:string}>};
 export async function generateMetadata({params}:Props):Promise<Metadata>{
  const article=await loadArticle((await params).slug);if(!article)return {title:'Статтю не знайдено',robots:{index:false}};
- return {title:article.seoTitle,description:article.seoDescription,authors:[{name:article.author}],openGraph:{title:article.seoTitle,description:article.seoDescription,type:'article',publishedTime:article.date,authors:[article.author],locale:'uk_UA'},twitter:{card:'summary',title:article.seoTitle,description:article.seoDescription}};
+ return {alternates:{canonical:'/blog/'+article.slug},title:article.seoTitle,description:article.seoDescription,authors:[{name:article.author}],openGraph:{title:article.seoTitle,description:article.seoDescription,type:'article',publishedTime:article.date,authors:[article.author],locale:'uk_UA'},twitter:{card:'summary',title:article.seoTitle,description:article.seoDescription}};
 }
 export default async function ArticlePage({params}:Props){
  const article=await loadArticle((await params).slug);if(!article)notFound();

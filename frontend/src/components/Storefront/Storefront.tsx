@@ -5,13 +5,8 @@ import DeliveryInfo from '@/components/DeliveryInfo/DeliveryInfo';
 import Reviews from '@/components/Reviews/Reviews';
 import MediaGrid from '@/components/MediaPreview/MediaGrid';
 import ProductResults from '@/components/ProductResults/ProductResults';
-import ProductCard, {
-  canAddProduct,
-} from '@/components/ProductCard/ProductCard';
-import {
-  availableVariants,
-  withPackaging,
-} from '@/components/ProductCard/productPackaging';
+import ProductCard from '@/components/ProductCard/ProductCard';
+import { addProductToCart } from '@/components/ProductCard/addProductToCart';
 import ProductModal from '@/components/ProductModal/ProductModal';
 import Link from 'next/link';
 import { BRAND } from '@/constants/brand';
@@ -353,22 +348,11 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
   }, []);
 
   const addProduct = useCallback((product: Product, sourceProductId?: string) => {
-    const { items, addToCart } = useCartStore.getState();
-    const variants = availableVariants(product);
-    const variant = sourceProductId
-      ? variants.find(v => v.sourceProductId === sourceProductId)
-      : variants[0];
-    if (product.variants?.length && !variant) return;
-    const chosen = withPackaging(product, variant);
-    const cartProductId = variant?.sourceProductId || product.id;
-    if (!canAddProduct(chosen)) return;
-    const current =
-      items.find(item => item.productId === cartProductId)?.qty || 0;
-    if (current >= Math.min(99, chosen.stock ?? 99)) {
+    const result = addProductToCart(product, sourceProductId);
+    if (result === 'limit') {
       setCartNotice({ message: 'У кошику вже максимальна доступна кількість цього товару.' });
-      return;
     }
-    addToCart(cartProductId);
+    if (result !== 'added') return;
     setLastAdded(product.id);
     setCartNotice({ message: product.title + ' — додано до кошика.' });
   }, []);
