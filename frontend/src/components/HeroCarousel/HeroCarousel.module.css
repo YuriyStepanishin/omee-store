@@ -20,6 +20,9 @@
 @media (width < 1200px), (pointer:coarse) {
   .arrow { display:none; }
 }
+@media (width < 1200px), (pointer: coarse) and (hover: none) {
+  .viewport { border-radius: 0; }
+}
 
 @media(prefers-reduced-motion:reduce){.track,.arrow{transition:none;}}
 

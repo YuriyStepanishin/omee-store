@@ -15,6 +15,7 @@ type Section = {
 };
 const editing: readonly Section[] = [
   { href: '/admin/conditions', icon: 'settings', label: 'Доставка та повернення' },
+  { href: '/admin/payments', icon: 'settings', label: 'Оплата онлайн' },
   { href: '/admin/offer', icon: 'settings', label: 'Договір оферти' },
   { href: '/admin/hero', icon: 'hero', label: 'Банери' },
   {
@@ -29,7 +30,6 @@ const editing: readonly Section[] = [
   { href: '/admin/settings', icon: 'settings', label: 'Altegio' },
 ];
 const sales: readonly Section[] = [
-  { href: '/admin/payments', icon: 'settings', label: 'Оплата онлайн' },
   { href: '/admin/customers', icon: 'customers', label: 'Клієнти' },
   { href: '/admin/orders', icon: 'orders', label: 'Замовлення' },
   { href: '/admin', icon: 'overview', label: 'Sales-аналітика' },
