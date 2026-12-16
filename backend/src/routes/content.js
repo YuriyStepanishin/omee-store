@@ -4,7 +4,7 @@ import {importHairMedia} from '../services/importHairMedia.js';
 import {getPool} from '../config/db.js';
 import {requireRole} from '../middleware/auth.js';
 import {contentRepository} from '../models/content.js';
-import {infoSchema,mediaSchema,bannerSchema,promoSchema,validate} from '../validators/content.js';
+import {infoSchema,aboutSchema,mediaSchema,bannerSchema,promoSchema,validate} from '../validators/content.js';
 import {validateId} from '../validators/catalog.js';
 import {verifyUploadedUrls} from '../services/cloudinaryUploads.js';
 export function contentRoutes(config){
@@ -38,6 +38,18 @@ export function contentRoutes(config){
  });
  router.put('/admin/content/info',async(req,res)=>{
   await repo().saveInfo(validate(infoSchema,req.body));res.status(204).end();
+ });
+ const aboutPath='/admin/content/about';
+ router.use(aboutPath,(_req,res,next)=>{
+  res.set('Cache-Control','no-store');
+  if(config.mode!=='postgres')return res.sendStatus(503);
+  next();
+ });
+ router.get(aboutPath,async(_req,res)=>res.json(await repo().readAbout()));
+ router.put(aboutPath,async(req,res)=>{
+  if(!req.is('application/json') || req.get('sec-fetch-site')==='cross-site')return res.sendStatus(403);
+  await repo().saveAbout(validate(aboutSchema,req.body));
+  res.status(204).end();
  });
  for(const [path,schema,method] of [['media',mediaSchema,'saveMedia'],['banners',bannerSchema,'saveBanner'],['promos',promoSchema,'savePromo']]){
   const save=async(req,res,id)=>{

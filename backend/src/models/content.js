@@ -85,6 +85,17 @@ export function contentRepository(pool) {
         promos: promos.rows.map(p => ({ ...p, discount: Number(p.discount) })),
       };
     },
+    async readAbout() {
+      const { rows } = await pool.query("SELECT value FROM site_settings WHERE key='info'");
+      const { heading, description } = { ...infoDefault, ...siteInfo(rows[0]?.value) };
+      return { heading, description };
+    },
+    async saveAbout(data) {
+      await pool.query(
+        "INSERT INTO site_settings(key,value) VALUES('info',$1::jsonb || $2::jsonb) ON CONFLICT(key) DO UPDATE SET value=site_settings.value || $2::jsonb",
+        [JSON.stringify(infoDefault), JSON.stringify(data)]
+      );
+    },
     async saveInfo(data) {
       await pool.query(
         "INSERT INTO site_settings(key,value) VALUES('info',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",

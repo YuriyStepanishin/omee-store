@@ -5,6 +5,7 @@ import { FavoritesContext, useFavoriteIds } from '@/hooks/useFavorites';
 import Header from '@/components/Header/Header';
 import Footer from '@/components/Footer/Footer';
 import CartModal from '@/components/CartModal/CartModal';
+import PromoTicker from './PromoTicker';
 import css from './Snowfall.module.css';
 
 function Snowfall() {
@@ -24,7 +25,7 @@ function Snowfall() {
 export default function StoreChrome({ children }: { children: ReactNode }) {
  const pathname = usePathname() ?? '';
  if (pathname === '/admin' || pathname.startsWith('/admin/')) return <>{children}</>;
- return <FavoritesProvider><Header/>{children}<Footer/><Snowfall/><CartModal/></FavoritesProvider>;
+ return <FavoritesProvider><PromoTicker/><Header/>{children}<Footer/><Snowfall/><CartModal/></FavoritesProvider>;
 }
 
 function FavoritesProvider({ children }: { children: ReactNode }) {

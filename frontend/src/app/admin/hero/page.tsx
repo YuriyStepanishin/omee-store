@@ -6,6 +6,7 @@ import { uploadPhoto } from '@/services/catalogAdmin';
 import { http } from '@/services/http';
 import css from '../Admin.module.css';
 import EditPanel from '../EditPanel';
+import BannerLinkFields from '../BannerLinkFields';
 const empty: Banner = {
   title: '',
   imageUrl: '',
@@ -207,15 +208,8 @@ export default function HeroAdmin() {
                   alt="Попередній перегляд банера"
                 />
               )}
-              <label>
-                Посилання при натисканні
-                <input
-                  maxLength={2000}
-                  value={form.link}
-                  onChange={e => setForm({ ...form, link: e.target.value })}
-                  placeholder="/#catalog"
-                />
-              </label>
+              <BannerLinkFields key={form.id ?? 'new'} link={form.link}
+                onChange={link => setForm(current => ({ ...current, link }))} />
               <label className={css.check}>
                 <input
                   type="checkbox"
