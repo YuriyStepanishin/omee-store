@@ -724,3 +724,15 @@ html:has(.editDialog[open]) {
   .metricCard { padding: 16px; }
   .metricCard > strong { font-size: 30px; }
 }
+
+.bannerLinkFields { display: grid; gap: 8px; }
+.bannerProductResults {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  max-height: 12rem;
+  overflow: auto;
+  padding: 0 3px;
+}
+.bannerProductResults button { width: 100%; text-align: left; white-space: normal; }
