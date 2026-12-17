@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {canonicalProduct, variantJson} from './productVariants.js';
 import {catalogDetails} from './catalogDetails.js';
 import {productReviewSummary} from './reviews.js';
@@ -40,15 +41,40 @@ export async function loadCartProducts(pool, ids) {
 
 export async function loadCatalogCategories(pool,{includeInactive=false}={}){return (await pool.query("SELECT id,name,slug FROM categories WHERE slug NOT LIKE 'import-%' AND slug NOT LIKE 'brand-%' AND ($1::boolean OR is_active) ORDER BY name",[includeInactive])).rows;}
 
+const publicCatalogOrders = Object.freeze({
+ random:'md5(p.id::text || $7::text),p.id',
+ newest:'p.created_at DESC,p.id',
+ price_asc:'p.price ASC,p.id',
+ price_desc:'p.price DESC,p.id',
+ name:'p.name ASC,p.id'
+});
+const sortMode = sort => typeof sort === 'string' && Object.hasOwn(publicCatalogOrders,sort) ? sort : 'random';
+const shuffleKey = seed => typeof seed === 'string' && /^[a-f0-9]{16}$/.test(seed) ? seed : '0000000000000000';
+
+export function orderDemoCatalog(products, sort, seed) {
+ const mode=sortMode(sort);
+ if(mode==='newest')return products;
+ if(mode==='name')return [...products].sort((a,b)=>a.title.localeCompare(b.title,'uk'));
+ if(mode==='price_asc'||mode==='price_desc')return [...products].sort((a,b)=>(a.price-b.price)*(mode==='price_asc'?1:-1));
+ const key=shuffleKey(seed);
+ return products.map(product=>({product,rank:createHash('md5').update(String(product.id)+key).digest('hex')}))
+  .sort((a,b)=>a.rank.localeCompare(b.rank)||String(a.product.id).localeCompare(String(b.product.id)))
+  .map(item=>item.product);
+}
+
+// A deterministic rank for each page visit keeps LIMIT/OFFSET consistent.
 // Paginated public listing. All filters apply in SQL before LIMIT/OFFSET.
-export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',category='',line='',sort='newest'}={}) {
+export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',category='',line='',sort='random',seed}={}) {
  const safePage=Math.max(1,Math.min(100000,Math.floor(Number(page)||1)));
  const safeLimit=Math.max(1,Math.min(48,Math.floor(Number(limit)||24)));
  const q=String(search).trim().slice(0,120);
  const selectedBrand=String(brand).trim().slice(0,120);
  const selectedCategory=String(category).trim().slice(0,120);
  const selectedLine=['hair','body','other'].includes(line)?line:'';
- const order={newest:'p.created_at DESC,p.id',price_asc:'p.price ASC,p.id',price_desc:'p.price DESC,p.id',name:'p.name ASC,p.id'}[sort]||'p.created_at DESC,p.id';
+ const mode=sortMode(sort);
+ const order=publicCatalogOrders[mode];
+ const pageValues=[q,selectedBrand,selectedCategory,selectedLine,safeLimit,(safePage-1)*safeLimit];
+ if(mode==='random')pageValues.push(shuffleKey(seed));
  const section = line === 'sale'
    ? `AND (p.old_price > p.price OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(p.badges,'[]'::jsonb)) AS badge WHERE lower(btrim(badge->>'label'))='акція')
      OR EXISTS (SELECT 1 FROM product_variants v JOIN products src ON src.id=v.source_product_id
@@ -76,7 +102,7 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
  p.characteristics->>'sourceCoverImage' AS "coverImage",p.characteristics->'sourceSharedImages' AS "sharedImages",true AS "isPublished",
  COALESCE((SELECT json_agg(image_url ORDER BY (image_url LIKE 'https://res.cloudinary.com/%') DESC,sort_order,id) FROM (SELECT image_url,sort_order,id FROM product_images WHERE product_id=p.id ORDER BY (image_url LIKE 'https://res.cloudinary.com/%') DESC,sort_order,id LIMIT 1) cover),'[]'::json) AS images
  FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id
- WHERE ${where} ORDER BY ${order} LIMIT $5 OFFSET $6`,[q,selectedBrand,selectedCategory,selectedLine,safeLimit,(safePage-1)*safeLimit]);
+ WHERE ${where} ORDER BY ${order} LIMIT $5 OFFSET $6`,pageValues);
  return {products:result.rows.map(row=>{const product={...row,...catalogDetails(row),image:row.coverImage||row.images[0]||row.sharedImages?.[0]||'',price:Number(row.price),oldPrice:row.oldPrice===null?null:Number(row.oldPrice)};return {...product,images:[product.image],characteristics:{},details:[]};}),page:safePage,limit:safeLimit,total,pages:Math.ceil(total/safeLimit)};
 }
 

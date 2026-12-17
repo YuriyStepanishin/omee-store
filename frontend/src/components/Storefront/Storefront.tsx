@@ -8,7 +8,7 @@ import { addProductToCart } from '@/components/ProductCard/addProductToCart';
 import ProductModal from '@/components/ProductModal/ProductModal';
 import Link from 'next/link';
 import { BRAND } from '@/constants/brand';
-import { catalogLineOptions as catalogLines, catalogSortOptions, readCatalogSelection } from '@/utils/catalogSelection';
+import { catalogLineOptions as catalogLines, catalogSortOptions, defaultCatalogSort, readCatalogSelection } from '@/utils/catalogSelection';
 
 import { memo, useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -115,7 +115,7 @@ const CatalogCard = memo(function CatalogCard({ product, added, add, open }: {
   />;
 });
 
-export default function App({ initialCatalog }: { initialCatalog?: CatalogPageResponse }) {
+export default function App({ initialCatalog, catalogSeed }: { initialCatalog?: CatalogPageResponse; catalogSeed: string }) {
   const banners = useQuery({
     queryKey: ['catalog', 'banners'],
     queryFn: fetchStoreBanners,
@@ -177,7 +177,7 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
     : facets.data?.categories ?? [];
   const desktop = useDesktop();
   const [catalogPage, setCatalogPage] = useState(1);
-  const [catalogSort, setCatalogSort] = useState('newest');
+  const [catalogSort, setCatalogSort] = useState<string>(defaultCatalogSort);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
     const id = setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -216,7 +216,7 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
       setDebouncedSearch('');
       setCatalogPage(1);
       setFiltersOpen(false);
-      setCatalogSort('newest');
+      setCatalogSort(defaultCatalogSort);
       if (target) requestAnimationFrame(() => catalogSection.current?.scrollIntoView({block:'start'}));
     }
     navigateCatalog();
@@ -243,6 +243,7 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
     line,
     debouncedSearch,
     catalogSort,
+    catalogSort === defaultCatalogSort ? catalogSeed : '',
   ] as const;
   const catalogParams = {
     limit: pageSize,
@@ -251,10 +252,11 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
     line: line === 'all' ? undefined : line,
     search: debouncedSearch,
     sort: catalogSort,
+    seed: catalogSort === defaultCatalogSort ? catalogSeed : undefined,
   };
   // Seed both layouts before the browser resolves the desktop breakpoint.
   const firstPage = !restored && category === 'all' && brand === 'all' &&
-    line === 'all' && !debouncedSearch && catalogSort === 'newest'
+    line === 'all' && !debouncedSearch && catalogSort === defaultCatalogSort
     ? initialCatalog : undefined;
   const desktopCatalog = useQuery<CatalogPageResponse>({
     queryKey: ['catalog', 'page', catalogPage, ...catalogFilters],
@@ -584,7 +586,7 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
                         setCategory('all');
                         setSearch('');
                         setLine('all');
-                        setCatalogSort('newest');
+                        setCatalogSort(defaultCatalogSort);
                         setCatalogPage(1);
                       }}
                     >

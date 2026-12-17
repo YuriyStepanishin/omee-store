@@ -5,7 +5,9 @@ export const catalogLineOptions = [
   {id:'accessories',label:'Аксесуари'},
   {id:'sale',label:'Акції'},
 ] as const;
+export const defaultCatalogSort = 'random' as const;
 export const catalogSortOptions = [
+  {value:defaultCatalogSort,label:'Випадковий порядок'},
   {value:'newest',label:'Спочатку нові'},
   {value:'name',label:'За назвою'},
   {value:'price_asc',label:'Спочатку дешевші'},
@@ -19,7 +21,7 @@ export type CatalogSelection = {
   sort: typeof catalogSortOptions[number]['value'];
 };
 export const emptyCatalogSelection: CatalogSelection = {
-  line:'all',category:'all',brand:'all',search:'',sort:'newest',
+  line:'all',category:'all',brand:'all',search:'',sort:defaultCatalogSort,
 };
 const prefix = '#catalog/filters?';
 
@@ -38,7 +40,7 @@ export function readCatalogSelection(link: string): CatalogSelection | null {
   if (!hash.startsWith(prefix)) return null;
   const query = new URLSearchParams(hash.slice(prefix.length));
   const line = catalogLineOptions.find(item => item.id === query.get('line'))?.id ?? 'all';
-  const sort = catalogSortOptions.find(item => item.value === query.get('sort'))?.value ?? 'newest';
+  const sort = catalogSortOptions.find(item => item.value === query.get('sort'))?.value ?? defaultCatalogSort;
   return {
     line, sort,
     category: query.get('category')?.trim().slice(0,120) || 'all',

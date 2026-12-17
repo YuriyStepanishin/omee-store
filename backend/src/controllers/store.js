@@ -2,7 +2,7 @@ import {articleRepository} from '../models/articles.js';
 import {contentRepository} from '../models/content.js';
 import {catalog} from '../../catalog.mjs';
 import {getPool} from '../config/db.js';
-import {loadCatalog,loadCartProducts,loadCatalogPage,loadCatalogFacets,loadCatalogCategories,catalogFacetsFromRows} from '../models/catalog.js';
+import {loadCatalog,loadCartProducts,loadCatalogPage,loadCatalogFacets,loadCatalogCategories,catalogFacetsFromRows,orderDemoCatalog} from '../models/catalog.js';
 import {createOrder} from '../models/orders.js';
 import {validateOrder} from '../validators/order.js';
 import {saveDemoOrder} from '../services/fileOrderStore.js';
@@ -56,7 +56,7 @@ export function storeController(config,dataDir,directory) {
   res.json({products:await loadCartProducts(getPool(config.databaseUrl),ids)});
  },
  catalogFacets:async(req,res)=>res.json(config.mode==='demo'?catalogFacetsFromRows(catalog.products.map(p=>({category:p.category,brand:p.brand,line:p.audience}))):await loadCatalogFacets(getPool(config.databaseUrl))),
- catalogPage:async(req,res)=>res.json(config.mode==='demo'?(()=>{const page=Math.max(1,Number(req.query.page)||1),limit=24;const products=catalog.products.filter(p=>(!req.query.search||p.title?.toLowerCase().includes(String(req.query.search).toLowerCase()))&&(!req.query.brand||p.brand===req.query.brand)&&(!req.query.category||p.category===req.query.category)&&(!req.query.line||(req.query.line==='sale'?p.oldPrice>p.price||p.badges?.some(b=>String(b.label).trim().toLowerCase()==='акція'):req.query.line==='accessories'?/аксесуар|гребін|щітк|брашинг|hairbrush/i.test(p.category+' '+p.title):p.audience===req.query.line)));return {products:products.slice((page-1)*limit,page*limit),page,limit,total:products.length,pages:Math.ceil(products.length/limit)};})():await loadCatalogPage(getPool(config.databaseUrl),{page:req.query.page,limit:req.query.limit,search:req.query.search,brand:req.query.brand,category:req.query.category,line:req.query.line,sort:req.query.sort})),
+ catalogPage:async(req,res)=>res.json(config.mode==='demo'?(()=>{const page=Math.max(1,Number(req.query.page)||1),limit=24;const products=catalog.products.filter(p=>(!req.query.search||p.title?.toLowerCase().includes(String(req.query.search).toLowerCase()))&&(!req.query.brand||p.brand===req.query.brand)&&(!req.query.category||p.category===req.query.category)&&(!req.query.line||(req.query.line==='sale'?p.oldPrice>p.price||p.badges?.some(b=>String(b.label).trim().toLowerCase()==='акція'):req.query.line==='accessories'?/аксесуар|гребін|щітк|брашинг|hairbrush/i.test(p.category+' '+p.title):p.audience===req.query.line)));return {products:orderDemoCatalog(products,req.query.sort,req.query.seed).slice((page-1)*limit,page*limit),page,limit,total:products.length,pages:Math.ceil(products.length/limit)};})():await loadCatalogPage(getPool(config.databaseUrl),{page:req.query.page,limit:req.query.limit,search:req.query.search,brand:req.query.brand,category:req.query.category,line:req.query.line,sort:req.query.sort,seed:req.query.seed})),
  adminCatalog:async(req,res)=>res.json(await readCatalog(true)),
  product:async(req,res)=>{
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id))return res.status(400).json({message:'Некоректний ідентифікатор товару.'});

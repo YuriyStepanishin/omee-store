@@ -3,12 +3,12 @@ import { canonicalProduct } from '../../../backend/src/models/productVariants.js
 import { getPool } from '../../../backend/src/config/db.js';
 import { loadCatalog, loadCatalogPage } from '../../../backend/src/models/catalog.js';
 
-export async function firstCatalogPage(limit) {
+export async function firstCatalogPage(limit, seed) {
   if (!process.env.DATABASE_URL) return undefined;
   let timer;
   try {
     return await Promise.race([
-      loadCatalogPage(getPool(), { page: 1, limit, sort: 'newest' }),
+      loadCatalogPage(getPool(), { page: 1, limit, seed }),
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('Catalog timeout')), 3000);
       }),
