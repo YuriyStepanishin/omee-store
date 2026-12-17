@@ -27,12 +27,12 @@ export function paymentState(order: {paymentStatus: PaymentStatus; paymentMethod
 export const paymentMethodLabels = {
   on_confirmation: 'Уточнюється після оформлення',
   on_receipt: 'При отриманні',
-  bank_transfer: 'Переказ за реквізитами',
 } as const;
 export type PaymentMethod = keyof typeof paymentMethodLabels;
 
 export function paymentMethodLabel(method: string) {
-  if (method === 'liqpay') return 'Онлайн через LiqPay';
+  if (method === 'liqpay') return 'Оплата онлайн через LiqPay';
+  if (method === 'bank_transfer') return 'Ручна оплата (попереднє замовлення)';
   return paymentMethodLabels[method as PaymentMethod] ?? 'Уточнюється';
 }
 

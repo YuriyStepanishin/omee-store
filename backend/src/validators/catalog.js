@@ -2,6 +2,7 @@ import {z} from 'zod';
 const slug=z.string().trim().min(1).max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/,'Slug: латинські літери, цифри та дефіс.');
 const image=z.string().url('Вкажіть URL зображення.').max(2000).refine(value=>{try{return new URL(value).protocol==='https:';}catch{return false;}},'Зображення повинне використовувати HTTPS.');
 export const categorySchema=z.object({name:z.string().trim().min(2).max(120),slug,image:image.or(z.literal('')).default(''),isActive:z.boolean().default(true)}).strict();
+export const catalogCategorySchema=categorySchema.extend({section:z.enum(['hair','body','accessories']).nullable().optional()});
 const price=z.number().finite().min(0).max(9999999999.99).refine(value=>Math.abs(value*100-Math.round(value*100))<0.0001,'Ціна: максимум два знаки після коми.');
 const variantFields = {
   price,

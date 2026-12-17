@@ -20,6 +20,7 @@ export default function HeroAdmin() {
     queryFn: getContent,
   });
   const [form, setForm] = useState<Banner>(empty);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
@@ -45,9 +46,14 @@ export default function HeroAdmin() {
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!form.imageUrl || form.link.length > 2000) {
+      setFailed(true);
+      setMessage(!form.imageUrl ? 'Завантажте фото банера.' : 'Набір фільтрів задовгий. Виберіть менше фільтрів.');
+      return;
+    }
     await perform(
       () => saveContent('banners', form),
-      () => setForm(empty)
+      () => { setForm(empty); setOpen(false); }
     );
   }
   async function upload(file?: File) {
@@ -80,7 +86,7 @@ export default function HeroAdmin() {
     );
   return (
     <>
-      {message && (
+      {!open && message && (
         <p
           role={failed ? 'alert' : 'status'}
           className={css.status + (failed ? ' ' + css.error : '')}
@@ -88,13 +94,15 @@ export default function HeroAdmin() {
           {message}
         </p>
       )}
-      <div className={css.grid}>
+      <div className={css.productListLayout}>
         <section className={css.panel}>
-          <h2>Банери hero · {data.banners.length}</h2>
-          <p className={css.muted}>
-            На головній видно лише опубліковані банери. Рекомендований розмір:
-            1942 × 809 px.
-          </p>
+          <div className={css.productListHeading}>
+            <h2>Банери ({data.banners.length})</h2>
+            <button className={css.button + ' ' + css.primary} type="button" disabled={busy}
+              onClick={() => { setForm(empty); setMessage(''); setFailed(false); setOpen(true); }}>
+              Додати банер
+            </button>
+          </div>
           {!data.banners.length && <p>Банерів ще немає. Додайте перший.</p>}
           <ul>
             {data.banners.map(b => (
@@ -113,6 +121,8 @@ export default function HeroAdmin() {
                     onClick={() => {
                       setForm(b);
                       setMessage('');
+                      setFailed(false);
+                      setOpen(true);
                     }}
                   >
                     Редагувати
@@ -136,21 +146,7 @@ export default function HeroAdmin() {
                   >
                     {b.isActive ? 'Приховати' : 'Опублікувати'}
                   </button>
-                  <button
-                    className={css.button + ' ' + css.danger}
-                    disabled={busy}
-                    onClick={() => {
-                      if (window.confirm('Видалити банер «' + b.title + '»?'))
-                        void perform(
-                          () => http.delete('/admin/content/banners/' + b.id),
-                          () => {
-                            if (form.id === b.id) setForm(empty);
-                          }
-                        );
-                    }}
-                  >
-                    Видалити
-                  </button>
+
                 </div>
               </li>
             ))}
@@ -158,16 +154,17 @@ export default function HeroAdmin() {
         </section>
         <EditPanel
           title={form.id ? 'Редагувати банер' : 'Додати банер'}
-          editing={Boolean(form.id)}
+          editing={open}
+          modalOnly
           busy={busy}
           message={message}
           failed={failed}
-          onDismiss={() => { setForm(empty); setMessage(''); }}
+          onDismiss={() => { setOpen(false); setForm(empty); setMessage(''); }}
         >
           <form className={css.form} onSubmit={submit}>
             <fieldset disabled={busy}>
               <label>
-                Назва / альтернативний текст
+                Назва банера
                 <input
                   required
                   minLength={2}
@@ -192,15 +189,6 @@ export default function HeroAdmin() {
                   Важливий текст і зображення розміщуйте з відступом від країв.
                 </span>
               </label>
-              <label>
-                HTTPS-посилання на фото
-                <input
-                  type="url"
-                  required
-                  value={form.imageUrl}
-                  onChange={e => setForm({ ...form, imageUrl: e.target.value })}
-                />
-              </label>
               {form.imageUrl && (
                 <img
                   className={css.bannerPreview}
@@ -224,13 +212,15 @@ export default function HeroAdmin() {
                 <button className={css.button + ' ' + css.primary}>
                   {busy ? 'Збереження…' : 'Зберегти банер'}
                 </button>
-                <button
-                  type="button"
-                  className={css.button}
-                  onClick={() => setForm(empty)}
-                >
-                  Новий банер
-                </button>
+                {form.id && <button type="button" className={css.button + " " + css.danger}
+                  onClick={() => {
+                    if (!window.confirm('Видалити банер «' + form.title + '»?')) return;
+                    void perform(() => http.delete('/admin/content/banners/' + form.id), () => {
+                      setForm(empty); setOpen(false);
+                    });
+                  }}>
+                  Видалити банер
+                </button>}
               </div>
             </fieldset>
           </form>

@@ -1,5 +1,6 @@
 import type { ProductBadge, ProductVariant } from '@/types/store';
 import type { ProductLine } from '@/constants/productLines';
+import type { CategorySection } from '@/constants/categorySections';
 import { http } from './http';
 import { uploadToCloudinary } from './cloudinaryUpload';
 export interface Category {
@@ -8,6 +9,7 @@ export interface Category {
   slug: string;
   image: string | null;
   isActive: boolean;
+  section?: CategorySection | null;
 }
 export interface ProductInput {
   audience?: ProductLine;

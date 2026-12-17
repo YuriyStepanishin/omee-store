@@ -16,6 +16,7 @@ import {
 } from '@/constants/order';
 import css from '../Admin.module.css';
 import EditPanel from '../EditPanel';
+import NovaTrackingStatus from '@/components/DeliveryFields/NovaTrackingStatus';
 import NovaShipment from './NovaShipment';
 const money = (n: string | number) =>
   Number(n).toLocaleString('uk-UA', { style: 'currency', currency: 'UAH' });
@@ -287,6 +288,8 @@ export default function Orders() {
               <p>
                 <strong>Разом: {money(selected.total)}</strong>
               </p>
+              {selected.deliveryMethod.startsWith('nova_poshta:') && selected.trackingNumber &&
+                <NovaTrackingStatus orderId={selected.id} number={selected.trackingNumber} admin />}
               {selected.deliveryMethod.startsWith('nova_poshta:') && (
                 <NovaShipment key={selected.id + selected.updatedAt} order={selected}
                   dirty={busy || city!==selected.city || address!==selected.address || tracking!==(selected.trackingNumber??'') ||

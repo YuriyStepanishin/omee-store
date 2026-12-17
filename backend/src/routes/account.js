@@ -1,3 +1,4 @@
+import {trackingForOrder} from '../services/novaTracking.js';
 import {Router} from 'express';
 import {z} from 'zod';
 import {requireRole} from '../middleware/auth.js';
@@ -17,6 +18,7 @@ export function accountRoutes(config) {
   router.put('/cart',saveCart(false));
   router.post('/cart/merge',saveCart(true));
   router.get('/orders',async(req,res)=>res.json(await repo().orders(req.user.id,validate(pageSchema,req.query).page)));
+  router.get('/orders/:id/nova/tracking',async(req,res)=>res.json(await trackingForOrder(getPool(config.databaseUrl),validateId(req.params.id),{userId:req.user.id})));
   router.get('/favorites/ids',async(req,res)=>res.json(await repo().favoriteIds(req.user.id)));
   router.get('/favorites',async(req,res)=>{
     const {page,limit}=validate(pageSchema.extend({limit:z.coerce.number().int().min(1).max(25).default(20)}),req.query);

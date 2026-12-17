@@ -1,3 +1,4 @@
+import {trackingForOrder} from '../services/novaTracking.js';
 import { Router } from 'express';
 import { requireRole } from '../middleware/auth.js';
 import { getPool } from '../config/db.js';
@@ -33,6 +34,7 @@ export function adminRoutes(config,directory) {
     }
   );
   const orders = () => adminOrders(getPool(config.databaseUrl));
+  router.get('/admin/orders/:id/nova/tracking',async(req,res)=>res.json(await trackingForOrder(getPool(config.databaseUrl),validateId(req.params.id))));
   router.get('/admin/orders/:id/nova/senders',async(req,res)=>{
     validateId(req.params.id);
     const {rows}=await getPool(config.databaseUrl).query(

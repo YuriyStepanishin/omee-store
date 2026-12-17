@@ -54,9 +54,9 @@ export default function ConditionsEditor() {
   }
 
   return <section className={styles.page}>
-    <h1 className={css.title}>Доставка та повернення</h1>
+    <h2>Доставка та повернення</h2>
     <div className={styles.actions}>
-      <Link href="/delivery" target="_blank">Доставка ↗</Link>
+      <Link href="/delivery" target="_blank">Доставка й оплата ↗</Link>
       <Link href="/returns" target="_blank">Повернення ↗</Link>
     </div>
     {draft && <form className={styles.form} onSubmit={event => {

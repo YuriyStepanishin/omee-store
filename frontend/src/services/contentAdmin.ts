@@ -41,9 +41,7 @@ export interface SiteContent {
 }
 export const getContent = async () =>
   (await http.get<SiteContent>('/admin/content')).data;
-export const saveInfo = (data: SiteInfo) =>
-  http.put('/admin/content/info', data);
-export type StoreAbout = Pick<SiteInfo, 'heading' | 'description'>;
+export type StoreAbout = SiteInfo;
 export const getStoreAbout = async () =>
   (await http.get<StoreAbout>('/admin/content/about')).data;
 export const saveStoreAbout = (data: StoreAbout) =>

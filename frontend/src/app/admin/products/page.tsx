@@ -30,6 +30,8 @@ import VariantFields, {
   variantForm,
 } from './VariantFields';
 import ProductBadgeEditor from './ProductBadgeEditor';
+import { CATEGORY_SECTIONS } from '@/constants/categorySections';
+import { MAX_PRODUCT_BADGES, hasPromotionBadge, togglePromotionBadge } from '@/utils/productPromotion';
 import type { ProductBadge } from '@/types/store';
 import { PRODUCT_LINES, type ProductLine } from '@/constants/productLines';
 
@@ -370,6 +372,7 @@ export default function Products() {
       setBusy(false);
     }
   }
+  const categorySection = categories.find(c => c.id === form.categoryId)?.section;
   return (
     <>
       {message && !id && (
@@ -386,12 +389,6 @@ export default function Products() {
         <section className={css.panel}>
           <div className={css.productListHeading}>
             <h2>Товари ({data?.total || 0})</h2>
-            {desktop && <button type="button" className={css.button} disabled={busy} onClick={() => {
-              setForm(defaults);
-              setMessage('');
-              setSaveError('');
-              setCreating(true);
-            }}>Додати товар</button>}
           </div>
           <form
             className={`${css.toolbar} ${css.productFilters}`}
@@ -450,7 +447,15 @@ export default function Products() {
               <option value="published">Опубліковано</option>
               <option value="unpublished">Не опубліковано</option>
             </select>
-            <button className={css.button}>Знайти</button>
+            <div className={css.productFilterActions}>
+              <button type="submit" className={css.button}>Знайти</button>
+              {desktop && <button type="button" className={css.button} disabled={busy} onClick={() => {
+                setForm(defaults);
+                setMessage('');
+                setSaveError('');
+                setCreating(true);
+              }}>Додати товар</button>}
+            </div>
           </form>
           {isPending && <p>Завантаження…</p>}
           {data && !data.items.length && (
@@ -617,10 +622,12 @@ export default function Products() {
                   ))}
                 </select>
               </label>
+              {categorySection && <p className={css.muted}>Розділ на вітрині: {CATEGORY_SECTIONS.find(section => section.id === categorySection)?.label}. Категорія має пріоритет над лінійкою товару.</p>}
               <label>
                 Лінійка
                 <select
                   value={form.audience}
+                  disabled={!!categorySection}
                   onChange={e =>
                     setForm({
                       ...form,
@@ -689,6 +696,20 @@ export default function Products() {
                   }
                 />
               </label>
+              <label className={css.check}>
+                <input type="checkbox" checked={hasPromotionBadge(form.badges)}
+                  disabled={!hasPromotionBadge(form.badges) && form.badges.length >= MAX_PRODUCT_BADGES}
+                  onChange={event => {
+                    const tagged = event.currentTarget.checked;
+                    setForm(current => ({ ...current, badges: togglePromotionBadge(current.badges, tagged) }));
+                  }} />
+                Акція
+              </label>
+              <p className={css.muted}>
+                {form.badges.length >= MAX_PRODUCT_BADGES && !hasPromotionBadge(form.badges)
+                  ? 'Щоб додати тег «Акція», спочатку приберіть один із чотирьох бейджів.'
+                  : 'Тег додає товар до «Акцій», але не змінює ціну.'}
+              </p>
               <details
                 key={id ?? 'new-product'}
                 className={css.productExtras}

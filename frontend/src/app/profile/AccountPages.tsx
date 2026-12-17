@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {useEffect,useState,type ReactNode} from 'react';
+import NovaTrackingStatus from '@/components/DeliveryFields/NovaTrackingStatus';
 import Pagination from '@/components/Storefront/Pagination';
 import {useDesktop} from '@/hooks/useDesktop';
 import {catalogPageSize} from '@/utils/pagination';
@@ -54,6 +55,7 @@ function useAccountList<T extends {id:string}>(
 
 export function MyOrders() {
   const {query,items,controls}=useAccountList('my-orders',20,fetchMyOrders);
+  const [trackingOpen,setTrackingOpen]=useState<Record<string,boolean>>({});
   return <Account title="Мої замовлення">
     {query.isPending&&<p role="status">Завантажуємо замовлення…</p>}
     {query.isError&&<p role="alert" className={css.error}>{query.error.message}</p>}
@@ -61,7 +63,10 @@ export function MyOrders() {
       {items.length === 0 && <p>Тут поки немає замовлень. Замовлення, оформлені після входу, зберігатимуться в цьому розділі.</p>}
       {items.map(order => {
         const tracker = trackingPage(order.deliveryMethod);
-        return <details className={css.order} key={order.id}>
+        return <details className={css.order} key={order.id} onToggle={event => {
+          const open=event.currentTarget.open;
+          setTrackingOpen(current => ({...current,[order.id]:open}));
+        }}>
           <summary>№ {order.id.slice(0,8)} · {new Date(order.createdAt).toLocaleDateString('uk-UA')} · {orderStatusLabel(order.status, order.deliveryMethod)} · {money(order.total)}</summary>
           <ul>{order.items.map((item,index) => <li key={`${item.sku}-${index}`}>
             <span>{item.name}<small>Артикул: {item.sku}</small></span>
@@ -73,6 +78,9 @@ export function MyOrders() {
             {order.trackingNumber && <>
               <dt>Номер відправлення</dt>
               <dd><strong>{order.trackingNumber}</strong>{tracker && <> <a href={tracker} target="_blank" rel="noopener noreferrer">Відстежити у перевізника ↗</a></>}</dd>
+            </>}
+            {trackingOpen[order.id] && order.deliveryMethod.startsWith('nova_poshta:') && order.trackingNumber && <>
+              <dt>Відстеження</dt><dd><NovaTrackingStatus orderId={order.id} number={order.trackingNumber} /></dd>
             </>}
             <dt>Номер замовлення</dt><dd>{order.id}</dd>
           </dl>

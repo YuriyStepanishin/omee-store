@@ -1,72 +1,54 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { fetchCatalogPage, fetchProduct } from '@/services/storeApi';
+import { fetchCatalogFacets } from '@/services/storeApi';
+import {
+  catalogLineOptions, catalogSelectionLink, emptyCatalogSelection,
+  readCatalogSelection, type CatalogSelection,
+} from '@/utils/catalogSelection';
 import css from './Admin.module.css';
 
-function productPath(id: string) {
-  return '/products/' + encodeURIComponent(id);
-}
-
-export default function BannerLinkFields({ link, onChange }: {
+export default function BannerLinkFields({link,onChange}: {
   link: string;
   onChange: (link: string) => void;
 }) {
-  const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const input = query.trim();
-  useEffect(() => {
-    const timeout = setTimeout(() => setSearch(input), 250);
-    return () => clearTimeout(timeout);
-  }, [input]);
-  const list = useQuery({
-    queryKey: ['admin', 'banner-product-search', search],
-    queryFn: ({ signal }) => fetchCatalogPage({ page: 1, limit: 8, search }, signal),
-    enabled: input.length >= 2 && search === input,
-    retry: false,
-  });
-  const productId = /^\/products\/([a-zA-Z0-9_-]+)\/?$/.exec(link)?.[1];
-  const current = useQuery({
-    queryKey: ['admin', 'banner-linked-product', productId],
-    queryFn: () => fetchProduct(productId!),
-    enabled: Boolean(productId),
-    retry: false,
-  });
-  return (
-    <div className={css.bannerLinkFields}>
-      <label>Знайти товар для банера
-        <input type="search" value={query} maxLength={120} autoComplete="off"
-          placeholder="Назва або артикул"
-          onChange={event => setQuery(event.target.value)}
-          onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} />
-      </label>
-      {input.length >= 2 && (
-        search !== input || list.isPending ? <p role="status">Шукаю товари…</p> :
-        list.isError ? <p role="alert">Не вдалося завантажити товари. Можна ввести посилання вручну.</p> :
-        list.data.products.length === 0 ? <p role="status">Опублікованих товарів не знайдено.</p> :
-        <ul className={css.bannerProductResults} aria-label="Знайдені товари">
-          {list.data.products.map(product => (
-            <li key={product.id}>
-              <button type="button" className={css.button}
-                onClick={() => { onChange(productPath(product.id)); setQuery(''); }}>
-                {product.title}{product.sku ? ' · ' + product.sku : ''}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <label>Посилання при натисканні
-        <input value={link} maxLength={2000} placeholder="/#catalog"
-          onChange={event => onChange(event.target.value)} />
-      </label>
-      {productId && (
-        <p className={css.muted}>
-          {current.data ? 'Товар: ' + current.data.title :
-            current.isError ? 'Не вдалося відкрити цей товар у публічному каталозі.' :
-            'Посилання веде на сторінку товару.'}
-        </p>
-      )}
+  const facets = useQuery({ queryKey: ['catalog','facets'], queryFn: fetchCatalogFacets, staleTime: 300_000 });
+  const parsed = readCatalogSelection(link);
+  const current = parsed ?? emptyCatalogSelection;
+  const categories = current.line === 'hair' || current.line === 'body'
+    ? facets.data?.categoriesByLine?.[current.line] ?? facets.data?.categories ?? []
+    : facets.data?.categories ?? [];
+  const available = (values: string[], selected: string) =>
+    selected !== 'all' && !values.includes(selected) ? [selected,...values] : values;
+  const update = (patch: Partial<CatalogSelection>) => onChange(catalogSelectionLink({...current,...patch,sort:emptyCatalogSelection.sort}));
+
+  return <div className={css.bannerLinkFields}>
+    <h3>Фільтри каталогу для банера</h3>
+    <p className={css.muted}>Після натискання на банер покупець побачить цю добірку.</p>
+    {link && !parsed && <p className={css.muted}>Поточне посилання збережеться, доки не виберете фільтри або весь каталог.</p>}
+    <label>Розділ
+      <select value={current.line} onChange={e => update({line:e.target.value as CatalogSelection['line'],category:'all'})}>
+        <option value="all">Усі розділи</option>
+        {catalogLineOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select>
+    </label>
+    <label>Категорія
+      <select value={current.category} onChange={e => update({category:e.target.value})}>
+        <option value="all">Усі категорії</option>
+        {available(categories,current.category).map(item => <option key={item} value={item}>{item}</option>)}
+      </select>
+    </label>
+    <label>Бренд
+      <select value={current.brand} onChange={e => update({brand:e.target.value})}>
+        <option value="all">Усі бренди</option>
+        {available(facets.data?.brands ?? [],current.brand).map(item => <option key={item} value={item}>{item}</option>)}
+      </select>
+    </label>
+    {facets.isPending && <p role="status">Завантаження категорій і брендів…</p>}
+    {facets.isError && <div role="alert">Не вдалося завантажити категорії й бренди. <button className={css.button} type="button" onClick={() => void facets.refetch()}>Повторити</button></div>}
+    <div className={css.actions}>
+      <button className={css.button} type="button" onClick={() => onChange('/#catalog')}>Весь каталог</button>
+      <a className={css.button} href={catalogSelectionLink(current)} target="_blank" rel="noopener">Переглянути добірку ↗</a>
     </div>
-  );
+  </div>;
 }

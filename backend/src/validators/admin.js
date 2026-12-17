@@ -30,7 +30,7 @@ export const orderUpdateSchema = z
     expectedStatus: z.enum(orderStatuses),
     expectedUpdatedAt: z.string().min(1).max(80).optional(),
     paymentStatus: z.enum(['UNCONFIRMED', 'PAID']).optional(),
-    paymentMethod: z.enum(['on_confirmation', 'on_receipt', 'bank_transfer']).optional(),
+    paymentMethod: z.enum(['on_confirmation', 'on_receipt']).optional(),
     trackingNumber: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{5,39}$/, 'Перевірте номер відправлення.').nullable().optional(),
     comment: z.string().trim().max(2000),
     city: z.string().trim().min(1).max(120),

@@ -87,7 +87,7 @@ export interface PaymentPayload {
     email: string;
     city: string;
     address: string;
-    method: 'on_confirmation' | 'liqpay' | 'bank_transfer' | 'on_receipt';
+    method: 'on_confirmation' | 'liqpay' | 'on_receipt';
     callback?: boolean;
     deliveryCarrier?: DeliveryCarrier;
     deliveryType?: DeliveryType;

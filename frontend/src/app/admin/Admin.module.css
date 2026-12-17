@@ -136,6 +136,17 @@
   min-width: min(150px, 100%);
   padding-inline: 8px;
 }
+.toolbar .productFilterActions {
+  display: flex;
+  flex: 1 0 max-content;
+  min-width: 0;
+  gap: 10px;
+}
+.productFilterActions > button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  font-size: 14px;
+}
 .photos {
   display: flex;
   gap: 10px;

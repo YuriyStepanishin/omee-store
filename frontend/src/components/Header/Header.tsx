@@ -12,7 +12,9 @@ import BrandLogo from '../BrandLogo/BrandLogo';
 import ThemeToggle from '../ThemeToggle/ThemeToggle';
 import css from '../shared/Layout.module.css';
 import { useQuery } from '@tanstack/react-query';
-import { fetchCatalogFacets } from '@/services/storeApi';
+import { fetchCatalogFacets, fetchStoreInfo } from '@/services/storeApi';
+import { BUYER_LINKS } from '@/constants/buyerLinks';
+import { careCategoryKey } from '@/utils/catalogNavigation';
 import { useFavorites } from '@/hooks/useFavorites';
 
 const wishlistIcon = (
@@ -58,14 +60,25 @@ export default function Header() {
   const accountHref = user ? '/profile' : '/login';
   const accountTitle = user ? `Профіль: ${accountLabel}` : 'Увійти';
   const [brandsOpen, setBrandsOpen] = useState(false);
+  const [careOpen, setCareOpen] = useState<'hair' | 'body' | null>(null);
+  const careButtons = useRef<Partial<Record<'hair' | 'body', HTMLButtonElement | null>>>({});
   const brandsButton = useRef<HTMLButtonElement>(null);
+  const [buyersOpen, setBuyersOpen] = useState(false);
+  const buyersButton = useRef<HTMLButtonElement>(null);
+  const storeInfo = useQuery({
+    queryKey: ['catalog', 'info'],
+    queryFn: fetchStoreInfo,
+    enabled: buyersOpen,
+  });
   const brands = useQuery({
     queryKey: ['catalog','facets'], queryFn: fetchCatalogFacets,
-    enabled: brandsOpen, staleTime: 300000,
+    enabled: brandsOpen || !!careOpen, staleTime: 300000,
   });
   function closeMenu() {
     setOpenForPath(null);
     setBrandsOpen(false);
+    setBuyersOpen(false);
+    setCareOpen(null);
   }
   function catalogLink(key: string, title: string, style?: string) {
     const hash = '#catalog/' + key;
@@ -74,6 +87,39 @@ export default function Header() {
       if (pathname === '/' && location.hash === hash && !event.ctrlKey && !event.metaKey)
         window.dispatchEvent(new Event('omee-catalog'));
     }}>{title}</a>;
+  }
+  function careMenu(line: 'hair' | 'body', label: string) {
+    const active = careOpen === line;
+    const categories = brands.data?.categoriesByLine?.[line] ?? [];
+    function openCare() {
+      setBrandsOpen(false);
+      setBuyersOpen(false);
+      setCareOpen(line);
+    }
+    return <div className={css.brandMenu} onPointerEnter={event => {
+      if (event.pointerType === 'mouse' && !open) openCare();
+    }} onPointerLeave={event => {
+      if (event.pointerType === 'mouse' && !open && !event.currentTarget.contains(document.activeElement))
+        setCareOpen(current => current === line ? null : current);
+    }} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget))
+        setCareOpen(current => current === line ? null : current);
+    }}>
+      <button type="button" ref={node => { careButtons.current[line] = node; }}
+        aria-expanded={active} aria-controls={active ? 'catalog-categories-' + line : undefined}
+        onClick={event => {
+          if (event.detail > 0 && !open && matchMedia('(hover: hover)').matches) openCare();
+          else if (active) setCareOpen(null);
+          else openCare();
+        }}>{label}</button>
+      {active && <div id={'catalog-categories-' + line} className={css.brandList + ' ' + css.careList}>
+        {catalogLink(line, line === 'hair' ? 'Усі товари для волосся' : 'Усі товари для тіла')}
+        {brands.isPending && <span>Завантаження…</span>}
+        {brands.isError && <button type="button" onClick={() => void brands.refetch()}>Повторити</button>}
+        {categories.map(name => catalogLink(careCategoryKey(line, name), name))}
+        {brands.isSuccess && categories.length === 0 && <span>Категорій поки немає</span>}
+      </div>}
+    </div>;
   }
   function showCart() {
     closeMenu();
@@ -109,7 +155,7 @@ export default function Header() {
   );
 
   useEffect(() => {
-    if (!open && !brandsOpen) return;
+    if (!open && !brandsOpen && !buyersOpen && !careOpen) return;
     function onPointerDown(event: PointerEvent) {
       if (
         event.target instanceof Node &&
@@ -120,7 +166,13 @@ export default function Header() {
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        if (brandsOpen) {
+        if (careOpen) {
+          setCareOpen(null);
+          careButtons.current[careOpen]?.focus();
+        } else if (buyersOpen) {
+          setBuyersOpen(false);
+          buyersButton.current?.focus();
+        } else if (brandsOpen) {
           setBrandsOpen(false);
           brandsButton.current?.focus();
         } else {
@@ -142,7 +194,7 @@ export default function Header() {
       document.removeEventListener('keydown', onKeyDown);
       desktop.removeEventListener('change', onDesktop);
     };
-  }, [open, brandsOpen]);
+  }, [open, brandsOpen, buyersOpen, careOpen]);
   return (
     <header ref={header} className={css.header}>
       <Container>
@@ -197,17 +249,17 @@ export default function Header() {
             className={css.nav}
             data-open={open}
           >
-            {catalogLink('hair','Догляд за волоссям')}
-            {catalogLink('body','Догляд за тілом')}
+            {careMenu('hair','Догляд за волоссям')}
+            {careMenu('body','Догляд за тілом')}
             <div className={css.brandMenu} onPointerEnter={e => {
-              if (e.pointerType === "mouse" && !open) setBrandsOpen(true);
+              if (e.pointerType === "mouse" && !open) { setCareOpen(null); setBuyersOpen(false); setBrandsOpen(true); }
             }} onBlur={e => {
               if (!e.currentTarget.contains(e.relatedTarget)) setBrandsOpen(false);
             }} onPointerLeave={e => {
               if (e.pointerType === 'mouse' && !open) setBrandsOpen(false);
             }}>
               <button type="button" ref={brandsButton} aria-expanded={brandsOpen} aria-controls="brand-list"
-                onClick={e => setBrandsOpen(e.detail > 0 && !open && matchMedia("(hover: hover)").matches ? true : !brandsOpen)}>Бренди</button>
+                onClick={e => { setCareOpen(null); setBuyersOpen(false); setBrandsOpen(e.detail > 0 && !open && matchMedia("(hover: hover)").matches ? true : !brandsOpen); }}>Бренди</button>
               {brandsOpen && <div id="brand-list" className={css.brandList}>
                 <strong>Усі бренди</strong>
                 {brands.isPending && <span>Завантаження…</span>}
@@ -221,9 +273,25 @@ export default function Header() {
             <Link href="/#media" onClick={closeMenu}>
               Журнал про корисне
             </Link>
-            <Link href="/#about" onClick={closeMenu}>
-              Покупцям
-            </Link>
+            <div className={css.brandMenu} onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setBuyersOpen(false);
+            }}>
+              <button type="button" ref={buyersButton} aria-expanded={buyersOpen}
+                aria-controls="buyer-links" onClick={() => {
+                  setBrandsOpen(false);
+                  setCareOpen(null);
+                  setBuyersOpen(value => !value);
+                }}>
+                Покупцям
+              </button>
+              {buyersOpen && <div id="buyer-links" className={css.buyerList}>
+                {BUYER_LINKS.filter(link =>
+                  link.href !== '/offer' || !!storeInfo.data?.info?.offerVersion
+                ).map(link => <Link key={link.href} href={link.href} onClick={closeMenu}>
+                  {link.label}
+                </Link>)}
+              </div>}
+            </div>
             {user?.role === 'ADMIN' && (
               <Link
                 className={css.adminLink}

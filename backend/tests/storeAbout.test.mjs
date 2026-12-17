@@ -3,19 +3,26 @@ import test from 'node:test';
 import { contentRepository } from '../src/models/content.js';
 import { aboutSchema, bannerSchema } from '../src/validators/content.js';
 
-test('Store About only exposes its heading and description', async () => {
+test('Store About loads contacts and preserves defaults for older records', async () => {
   const repo = contentRepository({
     query: async () => ({ rows: [{ value: {
       heading: 'OMEE', description: 'Професійний догляд', phone: 'unchanged',
     } }] }),
   });
-  assert.deepEqual(await repo.readAbout(), { heading: 'OMEE', description: 'Професійний догляд' });
+  assert.deepEqual(await repo.readAbout(), {
+    heading: 'OMEE', description: 'Професійний догляд', points: [], phone: 'unchanged',
+    email: '', instagram: '', address: '', announcement: '',
+  });
 });
 
-test('saving About merges only the validated fields and leaves contacts in place', async () => {
-  const draft = aboutSchema.parse({ heading: ' OMEE ', description: 'Опис' });
-  assert.deepEqual(draft, { heading: 'OMEE', description: 'Опис' });
-  assert.equal(aboutSchema.safeParse({ ...draft, phone: 'no' }).success, false);
+test('saving About merges validated contacts without overwriting unrelated settings', async () => {
+  const contacts = { phone: '+380671234567', email: 'shop@example.test', instagram: 'https://example.test/omee', address: 'Хмельницький' };
+  const draft = aboutSchema.parse({ heading: ' OMEE ', description: 'Опис', ...contacts });
+  assert.deepEqual(draft, { heading: 'OMEE', description: 'Опис', ...contacts });
+  assert.equal(aboutSchema.safeParse({ ...draft, email: 'no' }).success, false);
+  assert.equal(aboutSchema.safeParse({ ...draft, instagram: 'http://example.test' }).success, false);
+  assert.equal(aboutSchema.safeParse({ ...draft, unknown: true }).success, false);
+  assert.equal(aboutSchema.safeParse({ heading: 'OMEE', description: 'Опис' }).success, true);
   assert.equal(aboutSchema.safeParse({ ...draft, heading: ' ' }).success, false);
   const repo = contentRepository({
     async query(sql, params) {

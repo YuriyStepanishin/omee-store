@@ -50,7 +50,7 @@ export default function OfferEditor(){
     finally {setBusy(false);}
   }
   return <section className={styles.page}>
-    <h1 className={css.title}>Договір оферти</h1>
+    <h2 className={css.title}>Договір оферти</h2>
     {current && <Link href="/offer" target="_blank" prefetch={false}>Відкрити чинну редакцію ↗</Link>}
     {draft && <form className={styles.form} onSubmit={e=>{e.preventDefault();void save(true);}}>
       <fieldset disabled={busy}>

@@ -1,15 +1,15 @@
 'use client';
 import {useState} from 'react';
 import type {ProductBadge} from '@/types/store';
+import { MAX_PRODUCT_BADGES } from '@/utils/productPromotion';
 import css from './ProductBadgeEditor.module.css';
 
 const presets:ProductBadge[]=[
   {label:'Новинка',background:'#D9F0D3',color:'#225D2A'},
   {label:'Хіт продажів',background:'#FFF0C5',color:'#73521C'},
-  {label:'Акція',background:'#FADDE4',color:'#872840'},
   {label:'Безкоштовна доставка',background:'#DDECFB',color:'#204F7E'},
 ];
-const limit=4;
+const limit=MAX_PRODUCT_BADGES;
 
 export default function ProductBadgeEditor({value,onChange}:{
   value:ProductBadge[];

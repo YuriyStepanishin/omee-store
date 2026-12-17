@@ -88,7 +88,14 @@ export default function HeroCarousel({ banners }: { banners: HeroBanner[] }) {
               aria-hidden={i !== index}
               inert={i !== index}
             >
-              <a href={slide.link || '#catalog'} className={css.link}>
+              <a href={slide.link || '#catalog'} className={css.link} onClick={event => {
+                if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                const href = slide.link || '#catalog';
+                if ((href.startsWith('#catalog') || href.startsWith('/#catalog')) &&
+                    href.replace(/^\//, '') === window.location.hash) {
+                  window.dispatchEvent(new Event('omee-catalog'));
+                }
+              }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={optimized(slide.imageUrl, 960)}

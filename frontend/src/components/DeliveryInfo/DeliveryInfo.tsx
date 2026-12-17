@@ -11,12 +11,7 @@ const carrierLogos = {
   meest: '/Meest_logo.svg',
 };
 
-export default function DeliveryInfo({
-  embedded = false,
-}: {
-  embedded?: boolean;
-}) {
-  const Heading = embedded ? 'h3' : 'h1';
+export default function DeliveryInfo() {
   const pickupDetailsId = useId();
   const [pickupOpen, setPickupOpen] = useState(false);
   const [hoverDismissed, setHoverDismissed] = useState(false);
@@ -27,9 +22,9 @@ export default function DeliveryInfo({
       id="delivery"
       aria-labelledby="delivery-heading"
     >
-      <Heading className={css.deliveryTitle} id="delivery-heading">
+      <h2 className={css.deliveryTitle} id="delivery-heading">
         Доставка та самовивіз
-      </Heading>
+      </h2>
       <p>
         Під час оформлення замовлення оберіть перевізника й спосіб отримання.
       </p>

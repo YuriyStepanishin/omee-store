@@ -1,7 +1,5 @@
 'use client';
 import HeroCarousel from '@/components/HeroCarousel/HeroCarousel';
-import { ConditionText } from '@/components/DeliveryInfo/Conditions';
-import DeliveryInfo from '@/components/DeliveryInfo/DeliveryInfo';
 import Reviews from '@/components/Reviews/Reviews';
 import MediaGrid from '@/components/MediaPreview/MediaGrid';
 import ProductResults from '@/components/ProductResults/ProductResults';
@@ -10,7 +8,7 @@ import { addProductToCart } from '@/components/ProductCard/addProductToCart';
 import ProductModal from '@/components/ProductModal/ProductModal';
 import Link from 'next/link';
 import { BRAND } from '@/constants/brand';
-import { PRODUCT_LINES } from '@/constants/productLines';
+import { catalogLineOptions as catalogLines, catalogSortOptions, readCatalogSelection } from '@/utils/catalogSelection';
 
 import { memo, useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -26,24 +24,18 @@ import {
 import { useCartStore } from '@/store/cart';
 import { useDesktop } from '@/hooks/useDesktop';
 import { catalogPageSize } from '@/utils/pagination';
+import { readCatalogHash } from '@/utils/catalogNavigation';
 import Pagination, { ArticleGrid } from './Pagination';
 import css from './Storefront.module.css';
 
 // Restore once the home catalog has been filled. Does not affect pagination.
 const SHOW_HOME_CATALOG_COUNT = false;
-const catalogLines = [...PRODUCT_LINES, {id:'accessories',label:'Аксесуари'}, {id:'sale',label:'Акції'}] as const;
 type ProductLine = typeof catalogLines[number]['id'];
 const cx = (value: string) =>
   value
     .split(' ')
     .map(key => css[key] || key)
     .join(' ');
-const catalogSortOptions = [
-  { value: 'newest', label: 'Спочатку нові' },
-  { value: 'name', label: 'За назвою' },
-  { value: 'price_asc', label: 'Спочатку дешевші' },
-  { value: 'price_desc', label: 'Спочатку дорожчі' },
-];
 
 function CatalogFilter({
   label,
@@ -53,7 +45,7 @@ function CatalogFilter({
 }: {
   label: string;
   value: string;
-  options: { value: string; label: string }[];
+  options: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
 }) {
   const currentLabel =
@@ -180,6 +172,9 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
     enabled: filtersOpen,
     staleTime: 5 * 60_000,
   });
+  const lineCategories = line === 'hair' || line === 'body'
+    ? facets.data?.categoriesByLine?.[line] ?? facets.data?.categories ?? []
+    : facets.data?.categories ?? [];
   const desktop = useDesktop();
   const [catalogPage, setCatalogPage] = useState(1);
   const [catalogSort, setCatalogSort] = useState('newest');
@@ -199,18 +194,24 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
   const previousFilters = useRef(filterKey);
   useEffect(() => {
     function navigateCatalog() {
-      const [target, key, value] = location.hash.split('/');
-      if (target && target !== '#catalog') return;
-      const selected = catalogLines.find(item => item.id === key);
-      if (key && !selected && key !== 'all' && !(key === 'brand' && value)) return;
-      let name = 'all';
-      if (key === 'brand') {
-        try { name = decodeURIComponent(value); } catch { return; }
+      const saved = readCatalogSelection(location.hash);
+      if (saved) {
+        clearTimeout(searchScrollTimer.current);
+        setBrand(saved.brand); setLine(saved.line); setCategory(saved.category);
+        setSearch(saved.search); setDebouncedSearch(saved.search);
+        setCatalogPage(1); setFiltersOpen(false); setCatalogSort(saved.sort);
+        requestAnimationFrame(() => catalogSection.current?.scrollIntoView({block:'start'}));
+        return;
       }
+      const targetHash = readCatalogHash(location.hash);
+      if (!targetHash) return;
+      const { target, key, value } = targetHash;
+      const selected = catalogLines.find(item => item.id === key);
+      if (key && !selected && key !== 'all' && key !== 'brand') return;
       clearTimeout(searchScrollTimer.current);
-      setBrand(name);
+      setBrand(key === 'brand' ? value : 'all');
       setLine(selected?.id ?? 'all');
-      setCategory('all');
+      setCategory((key === 'hair' || key === 'body') && value ? value : 'all');
       setSearch('');
       setDebouncedSearch('');
       setCatalogPage(1);
@@ -409,7 +410,7 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
         >
           <div className={cx('container')}>
             <h2 className={cx('section__title')} id="catalog-heading">
-              {brand !== 'all' ? brand : catalogLines.find(item => item.id === line)?.label ?? 'Каталог'}
+              {brand !== 'all' ? brand : category !== 'all' ? category : catalogLines.find(item => item.id === line)?.label ?? 'Каталог'}
             </h2>
             <section
               className={cx('catalog-filters')}
@@ -554,7 +555,7 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
                   value={category}
                   options={[
                     { value: 'all', label: 'Усі категорії' },
-                    ...(facets.data?.categories ?? []).map(name => ({
+                    ...lineCategories.map(name => ({
                       value: name,
                       label: name,
                     })),
@@ -735,25 +736,6 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
               <p className={cx('about__tagline')}>{aboutTagline}</p>
             )}
             <Reviews id="store-reviews" />
-            <div id="buyers-info" className={cx('about__buyers')}>
-              <DeliveryInfo embedded />
-              <div className={cx('about__sections')}>
-                <article id="payment">
-                  <h4>Оплата</h4>
-                  <p>
-                    Доступні способи оплати відображаються під час оформлення
-                    замовлення.
-                  </p>
-                </article>
-                <article id="returns">
-                  <h4><Link href="/returns">Повернення →</Link></h4>
-                  <p><ConditionText field="returns" /></p>
-                </article>
-                {info?.offerVersion && <article id="offer">
-                  <h4><Link href="/offer">Договір публічної оферти →</Link></h4>
-                </article>}
-              </div>
-            </div>
           </div>
         </section>
       </main>

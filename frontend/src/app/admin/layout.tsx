@@ -14,9 +14,12 @@ type Section = {
   paths?: readonly string[];
 };
 const editing: readonly Section[] = [
-  { href: '/admin/conditions', icon: 'settings', label: 'Доставка та повернення' },
-  { href: '/admin/payments', icon: 'settings', label: 'Оплата онлайн' },
-  { href: '/admin/offer', icon: 'settings', label: 'Договір оферти' },
+  {
+    href: '/admin/conditions',
+    icon: 'settings',
+    label: 'Доставка, оплата та оферта',
+    paths: ['/admin/conditions', '/admin/payments', '/admin/offer'],
+  },
   { href: '/admin/hero', icon: 'hero', label: 'Банери' },
   {
     href: '/admin/products',
@@ -26,7 +29,7 @@ const editing: readonly Section[] = [
   },
   { href: '/admin/articles', icon: 'articles', label: 'Журнал сайту' },
   { href: '/admin/about', icon: 'store', label: 'Про магазин' },
-  { href: '/admin/content', icon: 'settings', label: 'Контакти та промокоди' },
+  { href: '/admin/promos', icon: 'settings', label: 'Промокоди' },
   { href: '/admin/settings', icon: 'settings', label: 'Altegio' },
 ];
 const sales: readonly Section[] = [
@@ -44,6 +47,11 @@ const matchesSection = (section: Section, pathname: string) =>
       ? pathname === path
       : pathname === path || pathname.startsWith(path + '/')
   );
+const checkoutTabs = [
+  ['/admin/conditions', 'Доставка та повернення'],
+  ['/admin/payments', 'Оплата онлайн'],
+  ['/admin/offer', 'Договір оферти'],
+] as const;
 const productTabs = [
   ['/admin/products', 'Товари'],
   ['/admin/categories', 'Категорії'],
@@ -84,7 +92,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const tabs =
     section?.href === '/admin/products'
       ? productTabs
-      : section?.href === '/admin/articles' ? journalTabs : null;
+      : section?.href === '/admin/articles'
+        ? journalTabs
+        : section?.href === '/admin/conditions' ? checkoutTabs : null;
   return (
     <div className={css.adminShell}>
       <aside className={css.sidebar}>

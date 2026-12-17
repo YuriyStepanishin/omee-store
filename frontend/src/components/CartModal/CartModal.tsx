@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PaymentMarks, usePaymentOptions } from '@/components/LiqPayLogo/PaymentMarks';
@@ -136,7 +137,7 @@ export default function CartModal() {
   ].filter(([code]) => activeMethods?.includes(code)).map(([, label]) => label).join(' · ');
   const codAvailable = mode === 'delivery' && form.deliveryCarrier === 'nova_poshta';
   const method = form.method === 'on_receipt' && !codAvailable ? 'on_confirmation' : form.method;
-  const paymentTitle = method === 'on_confirmation' ? 'Після підтвердження менеджером' : method === 'on_receipt' ? 'Післяплата' : method === 'liqpay' ? 'Оплата онлайн' : 'Переказ за реквізитами';
+  const paymentTitle = method === 'liqpay' ? 'Оплата онлайн' : method === 'on_receipt' ? 'Післяплата' : 'Після підтвердження менеджером';
   const callbackTitle = form.callback ? 'Передзвоніть мені' : 'Можна без дзвінка';
   const online = form.method === 'liqpay';
   const [deliverySelection, setDeliverySelection] = useState(initialDeliverySelection);
@@ -529,10 +530,9 @@ export default function CartModal() {
                     <span>Без авансу. При отриманні ви сплачуєте {money(total)} за товари, доставку й комісію за післяплату за тарифами перевізника.</span>
                   )}
                 </PaymentChoice>
-                <PaymentChoice title="Переказ за реквізитами" checked={method === 'bank_transfer'}
-                  onChange={() => setForm({...form, method:'bank_transfer'})}>
-                  {method === 'bank_transfer' && <span>Менеджер надасть реквізити після оформлення замовлення.</span>}
-                </PaymentChoice>
+                <Link href="/delivery#payment" target="_blank" rel="noopener noreferrer" className={css.link}>
+                  Умови онлайн-оплати
+                </Link>
               </fieldset>
               <fieldset className={css.modes} disabled={busy}>
                 <legend>Підтвердження замовлення</legend>

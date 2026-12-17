@@ -16,6 +16,7 @@ type Props = {
   title: string;
   editing: boolean;
   desktopModal?: boolean;
+  modalOnly?: boolean;
   busy: boolean;
   onDismiss: () => void;
   message?: string;
@@ -23,9 +24,9 @@ type Props = {
   children: ReactNode;
 };
 
-export default function EditPanel({ title, editing, desktopModal = false, busy, onDismiss, message, failed, children }: Props) {
+export default function EditPanel({ title, editing, desktopModal = false, modalOnly = false, busy, onDismiss, message, failed, children }: Props) {
   const mobile = useSyncExternalStore(subscribe, isMobile, isServerMobile);
-  const modal = (mobile || desktopModal) && editing;
+  const modal = (mobile || desktopModal || modalOnly) && editing;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -38,6 +39,7 @@ export default function EditPanel({ title, editing, desktopModal = false, busy, 
   }, [modal]);
 
   if (!modal) {
+    if (modalOnly) return null;
     return <section className={css.panel}><h2>{title}</h2>{children}</section>;
   }
 

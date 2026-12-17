@@ -1,2 +1,5 @@
-import ContentEditor from './ContentEditor';
-export default function ContentPage() { return <ContentEditor/>; }
+import { redirect } from 'next/navigation';
+
+export default function LegacyContentPage() {
+  redirect('/admin/about#contacts');
+}

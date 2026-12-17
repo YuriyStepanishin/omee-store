@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { ActivePaymentMarks } from '@/components/LiqPayLogo/PaymentMarks';
-import LiqPayLogo from '@/components/LiqPayLogo/LiqPayLogo';
+import { OnlinePaymentLogos } from '@/components/LiqPayLogo/PaymentMarks';
+import { BUYER_LINKS } from '@/constants/buyerLinks';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { fetchStoreInfo } from '@/services/storeApi';
@@ -130,20 +130,10 @@ export default function Footer() {
           </div>
 
           <FooterLinks id="footer-customers" title="Покупцям">
-            {info?.offerVersion && <li><Link href="/offer">Договір оферти</Link></li>}
-            <li>
-              <Link href="/delivery">Доставка</Link>
-            </li>
-            <li>
-              <Link href="/returns">Повернення</Link>
-            </li>
-            <li>
-              <Link href="/payment">Оплата</Link>
-            </li>
-            <li>
-              <Link href="/payment" aria-label="Умови оплати через LiqPay"><LiqPayLogo /></Link>
-              <ActivePaymentMarks />
-            </li>
+            {BUYER_LINKS.filter(link => link.href !== '/offer' || !!info?.offerVersion).map(link =>
+              <li key={link.href}><Link href={link.href}>{link.label}</Link></li>
+            )}
+            <li><OnlinePaymentLogos walletsOnly href="/delivery#payment" /></li>
           </FooterLinks>
 
           <FooterLinks id="footer-about" title="Про omee">

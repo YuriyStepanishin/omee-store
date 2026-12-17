@@ -1,6 +1,16 @@
 import {canonicalProduct, variantJson} from './productVariants.js';
 import {catalogDetails} from './catalogDetails.js';
 import {productReviewSummary} from './reviews.js';
+
+const catalogProductLine = `CASE
+ WHEN to_jsonb(c)->>'section' IN ('hair','body','accessories') THEN to_jsonb(c)->>'section'
+ WHEN lower(coalesce(p.characteristics->>'Лінійка',p.characteristics->>'audience','')) IN ('hair','догляд за волоссям') THEN 'hair'
+ WHEN lower(coalesce(p.characteristics->>'Лінійка',p.characteristics->>'audience','')) IN ('body','догляд за тілом') THEN 'body'
+ WHEN lower(coalesce(p.characteristics->>'Лінійка',p.characteristics->>'audience','')) IN ('other','інше') THEN 'other'
+ WHEN concat_ws(' ',c.name,p.characteristics->>'group',p.characteristics->>'Група',p.characteristics->>'Категорія',p.characteristics->'sourceData'->>'category',p.characteristics->'sourceData'->>'group') ~* 'волосс|шампун|кондиціонер|маск.*волос|стайлінг|фарб.*волос|hair|scalp' THEN 'hair'
+ WHEN concat_ws(' ',c.name,p.characteristics->>'group',p.characteristics->>'Група',p.characteristics->>'Категорія',p.characteristics->'sourceData'->>'category',p.characteristics->'sourceData'->>'group') ~* 'тіл|шкір|облич|рук|ніг|душ|body|skin|face|крем|лосьйон|скраб' THEN 'body'
+ ELSE 'other' END`;
+
 export async function loadCatalog(pool,{includeDrafts=false,productId=null,productIds=null}={}) {
  const result=await pool.query(
   `SELECT p.id,p.name AS title,p.sku,c.name AS category,p.price,p.old_price AS "oldPrice",p.stock,p.description,p.badges,b.name AS "brandName",
@@ -40,12 +50,12 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
  const selectedLine=['hair','body','other'].includes(line)?line:'';
  const order={newest:'p.created_at DESC,p.id',price_asc:'p.price ASC,p.id',price_desc:'p.price DESC,p.id',name:'p.name ASC,p.id'}[sort]||'p.created_at DESC,p.id';
  const section = line === 'sale'
-   ? `AND (p.old_price > p.price OR p.badges @> '[{"label":"Акція"}]'::jsonb
+   ? `AND (p.old_price > p.price OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(p.badges,'[]'::jsonb)) AS badge WHERE lower(btrim(badge->>'label'))='акція')
      OR EXISTS (SELECT 1 FROM product_variants v JOIN products src ON src.id=v.source_product_id
        WHERE v.product_id=p.id AND v.is_active AND src.old_price>v.price))`
    : line === 'accessories'
-     ? `AND concat_ws(' ',c.name,p.name,p.characteristics->>'group',p.characteristics->>'Категорія',p.characteristics->'sourceData'->>'category')
-       ~* '(аксесуар|гребін|щітк|брашинг|резинк|гумк[аи] для волос|заколк|шпильк|крабик|косметичк|обруч для волос|hairbrush|hair brush|scrunchie|accessories)'`
+     ? `AND (CASE WHEN to_jsonb(c)->>'section' IN ('hair','body','accessories') THEN to_jsonb(c)->>'section'='accessories' ELSE concat_ws(' ',c.name,p.name,p.characteristics->>'group',p.characteristics->>'Категорія',p.characteristics->'sourceData'->>'category')
+       ~* '(аксесуар|гребін|щітк|брашинг|резинк|гумк[аи] для волос|заколк|шпильк|крабик|косметичк|обруч для волос|hairbrush|hair brush|scrunchie|accessories)' END)`
      : '';
  const where=`p.is_active AND c.is_active AND ${canonicalProduct} ${section}
  AND ($1::text='' OR p.name ILIKE '%'||$1||'%' OR p.sku ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%'
@@ -55,13 +65,7 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
   ))
  AND ($2::text='' OR b.name=$2)
  AND ($3::text='' OR c.name=$3 OR p.characteristics->>'group'=$3 OR p.characteristics->'sourceData'->>'category'=$3)
- AND ($4::text='' OR CASE
- WHEN lower(coalesce(p.characteristics->>'Лінійка',p.characteristics->>'audience','')) IN ('hair','догляд за волоссям') THEN 'hair'
- WHEN lower(coalesce(p.characteristics->>'Лінійка',p.characteristics->>'audience','')) IN ('body','догляд за тілом') THEN 'body'
- WHEN lower(coalesce(p.characteristics->>'Лінійка',p.characteristics->>'audience','')) IN ('other','інше') THEN 'other'
- WHEN concat_ws(' ',c.name,p.characteristics->>'group',p.characteristics->>'Група',p.characteristics->>'Категорія',p.characteristics->'sourceData'->>'category',p.characteristics->'sourceData'->>'group') ~* 'волосс|шампун|кондиціонер|маск.*волос|стайлінг|фарб.*волос|hair|scalp' THEN 'hair'
- WHEN concat_ws(' ',c.name,p.characteristics->>'group',p.characteristics->>'Група',p.characteristics->>'Категорія',p.characteristics->'sourceData'->>'category',p.characteristics->'sourceData'->>'group') ~* 'тіл|шкір|облич|рук|ніг|душ|body|skin|face|крем|лосьйон|скраб' THEN 'body'
- ELSE 'other' END=$4)`;
+ AND ($4::text='' OR ${catalogProductLine}=$4)`;
  const count=await pool.query(`SELECT count(*)::integer AS total FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id WHERE ${where}`,[q,selectedBrand,selectedCategory,selectedLine]);
  const total=count.rows[0].total;
  const result=await pool.query(`SELECT p.id,p.name AS title,p.sku,c.name AS category,p.price,p.old_price AS "oldPrice",p.stock,p.description,p.badges,b.name AS "brandName",
@@ -77,7 +81,16 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
 }
 
 // Filter options are computed across all published canonical products, not the current page.
-export async function loadCatalogFacets(pool){
- const {rows}=await pool.query(`SELECT DISTINCT c.name AS category,b.name AS brand FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id WHERE p.is_active AND c.is_active AND ${canonicalProduct}`);
- return {categories:[...new Set(rows.map(r=>r.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'uk')),brands:[...new Set(rows.map(r=>r.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'uk'))};
+export function catalogFacetsFromRows(rows) {
+ const sorted = values => [...new Set(values.filter(Boolean))].sort((a,b) => a.localeCompare(b,'uk'));
+ const categoriesByLine = Object.fromEntries(['hair','body','other'].map(line =>
+   [line, sorted(rows.filter(row => row.line === line).map(row => row.category))]
+ ));
+ return {categories:sorted(rows.map(row => row.category)),brands:sorted(rows.map(row => row.brand)),categoriesByLine};
+}
+export async function loadCatalogFacets(pool) {
+ const {rows}=await pool.query(`SELECT DISTINCT c.name AS category,b.name AS brand,${catalogProductLine} AS line
+  FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id
+  WHERE p.is_active AND c.is_active AND ${canonicalProduct}`);
+ return catalogFacetsFromRows(rows);
 }

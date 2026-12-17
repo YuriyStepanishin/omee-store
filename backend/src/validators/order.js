@@ -2,7 +2,7 @@ import {validateDelivery} from './delivery.js';
 import {randomUUID} from 'node:crypto';
 import {catalog} from '../../catalog.mjs';
 export function paymentComment(payment, online = false) {
-  const allowed = ['on_confirmation','bank_transfer'];
+  const allowed = ['on_confirmation'];
   if (online) allowed.push('liqpay');
   if (payment.deliveryCarrier === 'nova_poshta') allowed.push('on_receipt');
   if (!allowed.includes(payment.method) || (payment.callback !== undefined && typeof payment.callback !== 'boolean'))

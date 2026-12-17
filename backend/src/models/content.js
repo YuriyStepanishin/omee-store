@@ -87,8 +87,10 @@ export function contentRepository(pool) {
     },
     async readAbout() {
       const { rows } = await pool.query("SELECT value FROM site_settings WHERE key='info'");
-      const { heading, description } = { ...infoDefault, ...siteInfo(rows[0]?.value) };
-      return { heading, description };
+      const { heading, description, points, phone, email, instagram, address, announcement } = {
+        ...infoDefault, ...siteInfo(rows[0]?.value),
+      };
+      return { heading, description, points, phone, email, instagram, address, announcement };
     },
     async saveAbout(data) {
       await pool.query(
@@ -132,6 +134,14 @@ export function contentRepository(pool) {
     async removeMedia(id) {
       const { rows } = await pool.query('DELETE FROM site_media WHERE id=$1 RETURNING id', [id]);
       if (!rows[0]) throw missing();
+    },
+    async saveBannerDetailsIfSameImage(data, id) {
+      // The condition and update are atomic, and this path never writes an image URL.
+      const { rows } = await pool.query(
+        'UPDATE banners SET title=$1,link=$2,is_active=$3 WHERE id=$4 AND image_url=$5 RETURNING id',
+        [data.title, data.link, data.isActive, id, data.imageUrl],
+      );
+      return rows[0] ?? null;
     },
     async saveBanner(data, id) {
       const values = [data.title, data.imageUrl, data.link, data.isActive];

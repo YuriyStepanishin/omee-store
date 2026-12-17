@@ -20,3 +20,14 @@
   max-width: 100%;
 }
 .marks img { height: auto; flex: none; }
+
+.onlineLogos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  max-width: 100%;
+}
+.onlineLogos .badge { padding: 6px 8px; }
+.onlineLogos .badge img { width: 75px; }
+.onlineLogos .marks { padding: 0; }

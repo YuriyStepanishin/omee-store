@@ -57,7 +57,13 @@ export function contentRoutes(config){
    if(path==='media'){
     await verifyUploadedUrls([data.url],data.type==='video'?'video':'image');
     await verifyUploadedUrls([data.cover],'image');
-   }else if(path==='banners')await verifyUploadedUrls([data.imageUrl],'image');
+   }else if(path==='banners'){
+    if(id){
+     const saved=await repo().saveBannerDetailsIfSameImage(data,id);
+     if(saved)return res.status(200).json(saved);
+    }
+    await verifyUploadedUrls([data.imageUrl],'image');
+   }
    res.status(id?200:201).json(await repo()[method](data,id));
   };
   router.post('/admin/content/'+path,(req,res)=>save(req,res));

@@ -78,7 +78,7 @@ export default function Payments(){
   const sandbox=key.startsWith('sandbox_');
   const ready=settings?.database && settings.encryption;
   return <section className={styles.page}>
-    <h1 className={css.title}>Оплата онлайн</h1>
+    <h2 className={css.title}>Оплата онлайн</h2>
     {!settings && !message && <p role="status">Перевіряємо підключення…</p>}
     <Link href="/admin/offer">Договір публічної оферти →</Link>
     <div className={css.panel}>

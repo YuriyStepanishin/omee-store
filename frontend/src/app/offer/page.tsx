@@ -15,8 +15,8 @@ export default async function OfferPage({searchParams}:{searchParams:Promise<{ve
     <Link href="/#catalog">← До каталогу</Link>
     <OfferDocument offer={offer}/>
     <nav aria-label="Інформація для покупців">
-      <Link href="/payment">Оплата</Link>
-      <Link href="/delivery">Доставка</Link>
+      <Link href="/delivery">Доставка й оплата</Link>
+      <Link href="/returns">Обмін і повернення</Link>
       <Link href="/#contacts">Контакти</Link>
     </nav>
   </main>;

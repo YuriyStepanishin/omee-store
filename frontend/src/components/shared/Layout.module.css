@@ -303,3 +303,39 @@
   .header .logo { --brand-logo-width: clamp(100px, 9vw, 132px); }
   .header .nav { font-size: clamp(12px, 1vw, 15px); }
 }
+
+.buyerList {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  min-width: max-content;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-soft);
+}
+.nav .buyerList a {
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 8px;
+}
+.nav .buyerList a:is(:hover, :focus-visible) { background: var(--color-bg-alt); }
+@media (max-width: 1099px) {
+  .buyerList {
+    position: static;
+    min-width: 0;
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .careList {
+    left: 0;
+    transform: none;
+    width: min(490px, 65vw);
+  }
+}
