@@ -157,6 +157,14 @@ test('shipping and payment can be recorded independently, including after receip
   await assert.rejects(() => adminOrders(delivered.pool).update(id, { ...payment, expectedUpdatedAt: 'stale' }), { status: 409 });
 });
 
+test('editing delivery explicitly types reused varchar parameters and retains unchanged carrier references', async () => {
+  const db = stockDatabase('NEW');
+  await adminOrders(db.pool).update(id, {...update,status:'NEW'});
+  const save = db.calls.find(call => call.sql.startsWith('UPDATE orders'));
+  assert.ok(save.sql.includes('city=$4::varchar,address=$5::varchar'));
+  assert.equal(save.sql.split('city=$4::varchar AND address=$5::varchar').length,3);
+  assert.ok(save.sql.includes('CASE WHEN $8::boolean THEN $9::varchar ELSE tracking_number END'));
+});
 test('orders for the removed carrier can still be updated with their saved tracking number', async () => {
   const db = stockDatabase('PROCESSING', false, {
     delivery_method: 'ukrposhta:branch',
@@ -320,6 +328,7 @@ test('every new admin operation rejects guests and customers; ADMIN reads DB and
       ['/admin/orders/' + id + '/nova/quote', 'POST'],
       ['/admin/orders/' + id + '/nova/issue', 'POST'],
       ['/admin/orders/' + id, 'PUT'],
+      ['/admin/orders/' + id + '/status', 'PATCH'],
       ['/admin/orders/' + id, 'DELETE'],
       ['/admin/articles', 'GET'],
       ['/admin/articles', 'POST'],
@@ -449,4 +458,35 @@ test('admin Nova Poshta API quotes, confirms and prevents a duplicate without ne
   assert.equal(order.tracking_number, '20450000000000');
   assert.equal((await issue(data)).status, 409);
   assert.equal(documents, 1);
+});
+
+test('status endpoint advances an issued paid order and cancels without altering payment or shipment', async () => {
+  const config = { mode:'postgres', databaseUrl:'postgres://localhost/order-status-test', origins:[],
+    accessSecret:'a'.repeat(48), refreshSecret:'b'.repeat(48) };
+  const pool = getPool(config.databaseUrl);
+  const db = stockDatabase('NEW', false, {
+    updatedAt:'version-1', delivery_method:'nova_poshta:branch', payment_method:'liqpay',
+    payment_status:'PAID', tracking_number:'20450000000000', np_state:'issued',
+    city:'Хмельницький', address:'Відділення № 1 ', comment:'Не змінювати',
+  });
+  pool.query = async () => ({ rows:[{id, role:'ADMIN'}] });
+  pool.connect = db.pool.connect;
+  try {
+    const app = createApp(config);
+    const cookie = 'kss_access=' + signSession({id}, config).access;
+    const route = '/api/admin/orders/' + id + '/status';
+    const next = { status:'PROCESSING', expectedStatus:'NEW', expectedUpdatedAt:'version-1' };
+    assert.equal((await request(app, route, cookie, 'PATCH', {...next,paymentStatus:'UNCONFIRMED'})).status, 400);
+    assert.equal((await request(app, route, cookie, 'PATCH', next)).status, 204);
+    const cancel = {...next, status:'CANCELED', expectedStatus:'PROCESSING'};
+    assert.equal((await request(app, route, cookie, 'PATCH', cancel)).status, 204);
+    assert.equal((await request(app, route, cookie, 'PATCH', cancel)).status, 409);
+    assert.equal(db.returned(), 1);
+    assert.deepEqual(db.calls.filter(c => c.sql.startsWith('UPDATE orders')), [
+      {sql:'UPDATE orders SET status=$2 WHERE id=$1',args:[id,'PROCESSING']},
+      {sql:'UPDATE orders SET status=$2 WHERE id=$1',args:[id,'CANCELED']},
+    ]);
+  } finally {
+    await closePool();
+  }
 });

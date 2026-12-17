@@ -54,7 +54,7 @@ export function adminOrders(pool) {
       );
       return { ...order, items: rows };
     },
-    async update(id, data) {
+    async update(id, data, { statusOnly = false } = {}) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
@@ -72,6 +72,7 @@ export function adminOrders(pool) {
         ) {
           throw fail('Замовлення змінилось. Оновіть картку перед збереженням.');
         }
+        if (statusOnly) data = { ...data, city: order.city, address: order.address, comment: order.comment };
         const statusChanged = order.status !== data.status;
         if (statusChanged && !orderTransitions[order.status]?.includes(data.status)) {
           throw fail('Такий перехід статусу недоступний.');
@@ -110,12 +111,14 @@ export function adminOrders(pool) {
         if (data.status === 'CANCELED' && order.status !== 'CANCELED') {
           await returnInventory(client, id);
         }
-        await client.query(
-          `UPDATE orders SET status=$2,comment=$3,city=$4,address=$5,
-            delivery_city_ref=CASE WHEN city=$4 AND address=$5 THEN delivery_city_ref END,
-            delivery_point_ref=CASE WHEN city=$4 AND address=$5 THEN delivery_point_ref END,
-            payment_status=COALESCE($6,payment_status),payment_method=COALESCE($7,payment_method),
-            tracking_number=CASE WHEN $8 THEN $9 ELSE tracking_number END WHERE id=$1`,
+        if (statusOnly) {
+          await client.query('UPDATE orders SET status=$2 WHERE id=$1', [id, data.status]);
+        } else await client.query(
+          `UPDATE orders SET status=$2::text,comment=$3::text,city=$4::varchar,address=$5::varchar,
+            delivery_city_ref=CASE WHEN city=$4::varchar AND address=$5::varchar THEN delivery_city_ref END,
+            delivery_point_ref=CASE WHEN city=$4::varchar AND address=$5::varchar THEN delivery_point_ref END,
+            payment_status=COALESCE($6::text,payment_status),payment_method=COALESCE($7::text,payment_method),
+            tracking_number=CASE WHEN $8::boolean THEN $9::varchar ELSE tracking_number END WHERE id=$1::uuid`,
           [id, data.status, data.comment, data.city, data.address, payment,
             data.paymentMethod ?? null, data.trackingNumber !== undefined, data.trackingNumber ?? null]
         );

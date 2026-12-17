@@ -24,6 +24,11 @@ export const orderListSchema = z.object({
   status: z.enum(orderStatuses).optional(),
 });
 export const orderDeleteSchema = z.object({ expectedUpdatedAt: z.string().min(1).max(80) });
+export const orderStatusUpdateSchema = z.object({
+  status: z.enum(orderStatuses),
+  expectedStatus: z.enum(orderStatuses),
+  expectedUpdatedAt: z.string().min(1).max(80),
+}).strict();
 export const orderUpdateSchema = z
   .object({
     status: z.enum(orderStatuses),

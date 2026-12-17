@@ -6,6 +6,7 @@ import { validate, validateId } from '../validators/catalog.js';
 import {
   orderListSchema,
   orderUpdateSchema,
+  orderStatusUpdateSchema,
   orderDeleteSchema,
   articleSchema,
 } from '../validators/admin.js';
@@ -123,6 +124,11 @@ export function adminRoutes(config,directory) {
   router.get('/admin/orders/:id', async (req, res) =>
     res.json(await orders().detail(validateId(req.params.id)))
   );
+  router.patch('/admin/orders/:id/status', async (req, res) => {
+    if (!req.is('application/json') || req.get('sec-fetch-site') === 'cross-site') return res.sendStatus(403);
+    await orders().update(validateId(req.params.id), validate(orderStatusUpdateSchema, req.body), { statusOnly: true });
+    res.status(204).end();
+  });
   router.put('/admin/orders/:id', async (req, res) => {
     await orders().update(
       validateId(req.params.id),

@@ -57,6 +57,11 @@ export const getOrders = async (page: number, status: string) =>
   ).data;
 export const getOrder = async (id: string) =>
   (await http.get<OrderDetail>('/admin/orders/' + id)).data;
+export const updateOrderStatus = (id: string, data: {
+  status: OrderStatus;
+  expectedStatus: OrderStatus;
+  expectedUpdatedAt: string;
+}) => http.patch('/admin/orders/' + id + '/status', data);
 export const updateOrder = (
   id: string,
   data: {

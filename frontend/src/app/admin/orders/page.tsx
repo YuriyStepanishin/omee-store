@@ -5,6 +5,7 @@ import {
   getOrders,
   getOrder,
   updateOrder,
+  updateOrderStatus,
   deleteOrder,
   orderTransitions,
   type OrderDetail,
@@ -21,12 +22,19 @@ import NovaShipment from './NovaShipment';
 const money = (n: string | number) =>
   Number(n).toLocaleString('uk-UA', { style: 'currency', currency: 'UAH' });
 const deletableStatuses: ReadonlySet<OrderStatus> = new Set(['NEW', 'PROCESSING', 'PACKED', 'CANCELED']);
+type OrderView = 'detail' | 'status' | 'delivery' | 'payment' | 'cancel';
+const viewTitles = {
+  detail: 'Замовлення', status: 'Зміна статусу', delivery: 'Доставка та ТТН',
+  payment: 'Оплата', cancel: 'Скасування замовлення',
+} satisfies Record<OrderView, string>;
 export default function Orders() {
   const client = useQueryClient();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<OrderDetail | null>(null);
   const [status, setStatus] = useState<OrderStatus>('NEW');
+  const [view, setView] = useState<OrderView>('detail');
+  const [carrierChecked, setCarrierChecked] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('UNCONFIRMED');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('');
   const [tracking, setTracking] = useState('');
@@ -49,6 +57,13 @@ export default function Orders() {
     setComment(order.comment);
     setCity(order.city);
     setAddress(order.address);
+  }
+  function show(next: OrderView) {
+    if (selected) fill(selected);
+    setCarrierChecked(false);
+    setMessage('');
+    setFailed(false);
+    setView(next);
   }
   async function open(id: string) {
     if (busy) return;
@@ -80,7 +95,7 @@ export default function Orders() {
   }
 
   const canDelete = selected && deletableStatuses.has(selected.status) &&
-    selected.paymentMethod !== 'liqpay' && selected.paymentStatus === 'UNCONFIRMED' && !selected.trackingNumber;
+    !selected.npState && selected.paymentMethod !== 'liqpay' && selected.paymentStatus === 'UNCONFIRMED' && !selected.trackingNumber;
 
   async function remove() {
     if (!selected || !canDelete || busy) return;
@@ -105,21 +120,16 @@ export default function Orders() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!selected || busy) return;
-    if (
-      status === 'CANCELED' &&
-      !window.confirm('Скасувати замовлення? Товари повернуться в залишки.')
-    )
-      return;
     setBusy(true);
     setMessage('');
     setFailed(false);
     try {
       await updateOrder(selected.id, {
-        status,
+        status: selected.status,
         expectedStatus: selected.status,
         expectedUpdatedAt: selected.updatedAt,
         paymentStatus,
-        paymentMethod: paymentMethod || undefined,
+        paymentMethod: view === 'payment' && paymentMethod ? paymentMethod : undefined,
         trackingNumber: trackingPage(selected.deliveryMethod) ? tracking.trim() || null : undefined,
         comment,
         city,
@@ -127,6 +137,7 @@ export default function Orders() {
       });
       await refreshOrders();
       fill(await getOrder(selected.id));
+      setView('detail');
       setMessage('Замовлення оновлено.');
     } catch (e) {
       setFailed(true);
@@ -135,13 +146,46 @@ export default function Orders() {
       setBusy(false);
     }
   }
+  async function changeStatus(e: FormEvent, next: OrderStatus) {
+    e.preventDefault();
+    if (!selected || busy || selected.npState === 'pending' || !orderTransitions(selected.status, selected.deliveryMethod).includes(next)) return;
+    if (next === 'CANCELED' && selected.trackingNumber && !carrierChecked) return;
+    const order = selected;
+    setBusy(true);
+    setMessage('');
+    setFailed(false);
+    try {
+      await updateOrderStatus(order.id, {
+        status: next, expectedStatus: order.status, expectedUpdatedAt: order.updatedAt,
+      });
+    } catch (error) {
+      setFailed(true);
+      setMessage(error instanceof Error ? error.message : 'Не вдалося змінити статус.');
+      setBusy(false);
+      return;
+    }
+    setView('detail');
+    setSelected({ ...order, status: next });
+    setMessage(next === 'CANCELED' ? 'Замовлення скасовано. Товари повернуто в залишки.' : 'Статус замовлення оновлено.');
+    try {
+      await refreshOrders();
+      fill(await getOrder(order.id));
+    } catch {
+      setMessage('Статус збережено. Щоб отримати актуальні дані, онови картку.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const available = selected ? orderTransitions(selected.status, selected.deliveryMethod) : [];
+  const nextStatuses = available.filter(value => value !== 'CANCELED');
+  const canCancel = available.includes('CANCELED') && selected?.npState !== 'pending';
   const delivered = selected?.status === 'DELIVERED';
   const canceled = selected?.status === 'CANCELED';
   const fulfillmentLocked = delivered || canceled;
   const trackable = selected && trackingPage(selected.deliveryMethod);
   return (
     <>
-      {message && (
+      {message && !selected && (
         <p
           role={failed ? 'alert' : 'status'}
           className={css.status + (failed ? ' ' + css.error : '')}
@@ -149,7 +193,7 @@ export default function Orders() {
           {message}
         </p>
       )}
-      <div className={css.grid}>
+      <div>
         <section className={css.panel}>
           <h2>Оформлення замовлень</h2>
           <div className={css.toolbar}>
@@ -238,17 +282,25 @@ export default function Orders() {
           )}
         </section>
         <EditPanel
-          title={selected ? 'Замовлення №' + selected.id.slice(0, 8) : 'Картка замовлення'}
+          title={selected ? viewTitles[view] + ' №' + selected.id.slice(0, 8) : 'Картка замовлення'}
+          modalOnly
           editing={Boolean(selected)}
           busy={busy}
           message={message}
           failed={failed}
-          onDismiss={() => { setSelected(null); setMessage(''); }}
+          onDismiss={() => { setSelected(null); setView('detail'); setMessage(''); }}
         >
-          {!selected ? (
-            <p className={css.muted}>Виберіть замовлення зі списку.</p>
-          ) : (
+          {selected && view === 'detail' && (
             <>
+              <p><strong>{orderStatusLabel(selected.status, selected.deliveryMethod)}</strong> · {paymentState(selected)}</p>
+              <div className={css.actions} aria-label="Дії із замовленням">
+                <button type="button" className={css.button} disabled={busy || selected.npState === 'pending' || !nextStatuses.length}
+                  onClick={() => { show('status'); setStatus(nextStatuses[0]); }}>Змінити статус</button>
+                <button type="button" className={css.button} disabled={busy} onClick={() => show('delivery')}>Доставка та ТТН</button>
+                <button type="button" className={css.button} disabled={busy} onClick={() => show('payment')}>Оплата</button>
+                {canCancel && <button type="button" className={css.button + ' ' + css.danger} disabled={busy} onClick={() => show('cancel')}>Скасувати замовлення</button>}
+              </div>
+              {selected.npState === 'pending' && <p role="status">Спершу звірте результат створення ТТН у Новій пошті й оновіть картку.</p>}
               <p>{selected.customerName}</p>
               <p>
                 <a href={'tel:' + selected.customerPhone}>
@@ -290,37 +342,51 @@ export default function Orders() {
               </p>
               {selected.deliveryMethod.startsWith('nova_poshta:') && selected.trackingNumber &&
                 <NovaTrackingStatus orderId={selected.id} number={selected.trackingNumber} admin />}
-              {selected.deliveryMethod.startsWith('nova_poshta:') && (
+              <div className={css.actions}>
+                <button type="button" className={css.button} disabled={busy} onClick={() => void open(selected.id)}>Оновити картку</button>
+                {canDelete && <button type="button" className={css.button + ' ' + css.danger} disabled={busy} onClick={() => void remove()}>Видалити з бази даних</button>}
+              </div>
+            </>
+          )}
+          {selected && view !== 'detail' && (
+            <>
+              <button type="button" className={css.button} disabled={busy} onClick={() => show('detail')}>← До картки замовлення</button>
+              {view === 'status' && <form className={css.form} onSubmit={e => void changeStatus(e, status)}>
+                <p>Поточний статус: <strong>{orderStatusLabel(selected.status, selected.deliveryMethod)}</strong></p>
+                <label>Новий статус
+                  <select value={status} disabled={busy} onChange={e => setStatus(e.target.value as OrderStatus)}>
+                    {nextStatuses.map(s => <option key={s} value={s}>{orderStatusLabel(s, selected.deliveryMethod)}</option>)}
+                  </select>
+                </label>
+                {status === 'SHIPPED' && <p className={css.muted}>Позначайте лише після фактичної передачі посилки перевізнику.</p>}
+                {status === 'SHIPPED' && trackable && !selected.trackingNumber && <p role="status">Спочатку додайте номер у «Доставка та ТТН».</p>}
+                <button className={css.button + ' ' + css.primary} disabled={busy || (status === 'SHIPPED' && !!trackable && !selected.trackingNumber)}>Зберегти статус</button>
+              </form>}
+              {view === 'cancel' && <form className={css.form} onSubmit={e => void changeStatus(e, 'CANCELED')}>
+                <p>Замовлення залишиться в історії зі статусом «Скасовано». Товари повернуться в залишки.</p>
+                {selected.paymentStatus === 'PAID' && <p><strong>Оплата не повертається автоматично.</strong> Оформіть повернення грошей окремо.</p>}
+                {selected.trackingNumber && <label>
+                  <input type="checkbox" checked={carrierChecked} disabled={busy} onChange={e => setCarrierChecked(e.target.checked)} />
+                  Я перевірив, що посилку ще не передано, і окремо скасував ТТН у перевізника. OMEE не скасовує ТТН.
+                </label>}
+                <button className={css.button + ' ' + css.danger} disabled={busy || !canCancel || (!!selected.trackingNumber && !carrierChecked)}>Підтвердити скасування</button>
+              </form>}
+              {view === 'delivery' && selected.deliveryMethod.startsWith('nova_poshta:') && (
                 <NovaShipment key={selected.id + selected.updatedAt} order={selected}
                   dirty={busy || city!==selected.city || address!==selected.address || tracking!==(selected.trackingNumber??'') ||
                      (!!paymentMethod && paymentMethod!==selected.paymentMethod) || status!==selected.status || paymentStatus!==selected.paymentStatus || comment!==selected.comment}
                   onCreated={async()=>{await open(selected.id);await refreshOrders();}} />
               )}
-              <form className={css.form} onSubmit={submit}>
-                <fieldset className={css.orderSection} disabled={busy || fulfillmentLocked}>
+              {(view === 'delivery' || view === 'payment') && <form className={css.form} onSubmit={submit}>
+                {view === 'delivery' && <fieldset className={css.orderSection} disabled={busy || fulfillmentLocked || selected.npState === 'pending'}>
                   <legend>Замовлення та отримання</legend>
-                  <label>
-                    Статус
-                    <select
-                      value={status}
-                      onChange={e => setStatus(e.target.value as OrderStatus)}
-                    >
-                      {[selected.status, ...orderTransitions(selected.status, selected.deliveryMethod)].map(
-                        s => (
-                          <option key={s} value={s}>
-                            {orderStatusLabel(s, selected.deliveryMethod)}
-                          </option>
-                        )
-                      )}
-                    </select>
-                  </label>
                   {trackable ? (
                     <label>
                       Номер відправлення (ТТН)
                       <input
+                        readOnly={selected.npState === 'issued'}
                         maxLength={40}
                         pattern="[A-Za-z0-9][A-Za-z0-9\-]{5,39}"
-                        required={status === 'SHIPPED' && selected.status !== 'SHIPPED'}
                         value={tracking}
                         onChange={e => setTracking(e.target.value)}
                       />
@@ -332,6 +398,7 @@ export default function Orders() {
                     Місто
                     <input
                       required
+                      readOnly={selected.npState === 'issued'}
                       maxLength={120}
                       value={city}
                       onChange={e => setCity(e.target.value)}
@@ -341,6 +408,7 @@ export default function Orders() {
                     Адреса / відділення
                     <input
                       required
+                      readOnly={selected.npState === 'issued'}
                       maxLength={300}
                       value={address}
                       onChange={e => setAddress(e.target.value)}
@@ -354,8 +422,8 @@ export default function Orders() {
                       onChange={e => setComment(e.target.value)}
                     />
                   </label>
-                </fieldset>
-                <fieldset className={css.orderSection} disabled={busy || canceled}>
+                </fieldset>}
+                {view === 'payment' && <fieldset className={css.orderSection} disabled={busy || canceled || selected.npState === 'pending'}>
                   <legend>Оплата</legend>
                   {paymentState(selected) === 'Очікується післяплата' && <strong>Очікується післяплата · {money(selected.total)}</strong>}
                   {delivered ? (
@@ -380,23 +448,13 @@ export default function Orders() {
                     </select>
                   </label>
                   <p className={css.muted}>Позначайте оплату після перевірки надходження коштів.</p>
-                </fieldset>
-                {!canceled && (
+                </fieldset>}
+                {!canceled && (view === 'delivery' ? !fulfillmentLocked && selected.npState !== 'pending' : selected.paymentMethod !== 'liqpay' && selected.npState !== 'pending') && (
                   <button className={css.button + ' ' + css.primary} disabled={busy}>
-                    {busy ? 'Збереження…' : 'Зберегти замовлення'}
+                    {busy ? 'Збереження…' : 'Зберегти зміни'}
                   </button>
                 )}
-              </form>
-              <div className={css.actions}>
-                <button type="button" className={css.button} disabled={busy} onClick={() => void open(selected.id)}>
-                  Оновити картку
-                </button>
-                {canDelete && (
-                  <button type="button" className={`${css.button} ${css.danger}`} disabled={busy} onClick={() => void remove()}>
-                    Видалити з Бази Даних
-                  </button>
-                )}
-              </div>
+              </form>}
             </>
           )}
         </EditPanel>
