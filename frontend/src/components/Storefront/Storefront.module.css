@@ -64,23 +64,10 @@
   position: relative;
   min-width: 0;
 }
-.catalog-search-field svg {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 13px;
-  width: 19px;
-  height: 19px;
-  transform: translateY(-50%);
-  fill: none;
-  stroke: var(--color-muted);
-  stroke-width: 1.55;
-  stroke-linecap: round;
-  pointer-events: none;
-}
 .catalog-search input {
   min-width: 0;
   width: 100%;
-  padding: 8px 12px 8px 39px;
+  padding: 8px 12px;
   border: 1px solid var(--color-border);
   font-size: 16px;
 }
@@ -95,40 +82,27 @@
   isolation: isolate;
 }
 .catalog-search-submit {
-  position: relative;
-  overflow: hidden;
-  min-width: clamp(108px, 29vw, 134px);
-  padding: 6px 47px 6px clamp(11px, 3vw, 15px);
+  display: grid;
+  place-items: center;
+  inline-size: 46px;
+  padding: 0;
   border: 1px solid #397355;
   background: #184734;
   color: #fff8e4;
-  font-size: 15px;
-  font-weight: 750;
-  text-align: start;
-  white-space: nowrap;
+  cursor: pointer;
   transition: background-color var(--transition);
 }
-.catalog-search-submit::after {
-  position: absolute;
-  inset: 0 0 auto auto;
-  width: 46px;
-  height: 38px;
-  background: url('/holiday-search-evergreen.png') right top / contain no-repeat;
-  content: '';
-  pointer-events: none;
+.catalog-search-submit svg {
+  inline-size: 23px;
+  block-size: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
 }
 .catalog-search-submit:hover,
 .catalog-search-submit:active {
   background: #21543d;
-}
-@media (max-width: 359px) {
-  .catalog-search-submit {
-    padding-inline-end: 39px;
-  }
-  .catalog-search-submit::after {
-    width: 39px;
-    height: 34px;
-  }
 }
 .search-stars {
   position: absolute;
@@ -987,28 +961,11 @@
     gap: 6px;
     padding-right: 3px;
   }
-  .catalog-filter-header svg,
-  .catalog-search-field svg {
+  .catalog-filter-header svg {
     display: none;
   }
   .catalog-search input {
     padding-inline: 8px;
-  }
-  .catalog-search-submit {
-    min-width: 0;
-    padding: 6px 34px 6px 8px;
-    font-size: 13px;
-  }
-  .catalog-search-submit::after {
-    width: 34px;
-  }
-}
-@media (max-width: 365px) {
-  .catalog-search-submit {
-    padding-inline: 7px;
-  }
-  .catalog-search-submit::after {
-    display: none;
   }
 }
 
