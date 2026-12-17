@@ -19,17 +19,8 @@
 .pair { white-space: nowrap; }
 .pair > span { display: flex; align-items: center; gap: 1.5rem; padding-inline-start: 1.5rem; }
 .pair > span::before { content: '✦'; color: #f9d68a; font-size: .65rem; }
-.ticker[data-paused='true'] .viewport { display: none; }
-.control {
-  flex: none;
-  inline-size: 34px;
-  border: 0;
-  border-inline-start: 1px solid #ffffff42;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.control:focus-visible { outline: 2px solid #f9d68a; outline-offset: -4px; }
+.ticker:focus .viewport { display: none; }
+.ticker:focus-visible { outline: 2px solid #f9d68a; outline-offset: -2px; }
 .staticCopy {
   position: absolute;
   inline-size: 1px;
@@ -39,7 +30,7 @@
   white-space: nowrap;
 }
 @keyframes ticker { to { transform: translateX(-50%); } }
-.ticker[data-paused='true'] .staticCopy {
+.ticker:focus .staticCopy {
   position: static;
   flex: 1;
   width: auto;
@@ -51,7 +42,7 @@
   text-align: center;
 }
 @media (prefers-reduced-motion: reduce) {
-  .viewport, .control { display: none; }
+  .viewport { display: none; }
   .staticCopy {
     position: static;
     width: 100%;

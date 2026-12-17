@@ -443,10 +443,6 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
                 }}
               >
                 <div className={cx('catalog-search-field')}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <circle cx="10.5" cy="10.5" r="5.5" />
-                    <path d="m14.5 14.5 5 5" />
-                  </svg>
                   <input
                     type="search"
                     aria-label="Пошук за назвою або артикулом"
@@ -460,8 +456,11 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
                   />
                 </div>
                 <div className={cx('catalog-search-button')}>
-                  <button type="submit" className={cx('catalog-search-submit')}>
-                    Знайти
+                  <button type="submit" className={cx('catalog-search-submit')} aria-label="Знайти">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <circle cx="10.5" cy="10.5" r="5.5" />
+                      <path d="m14.5 14.5 5 5" />
+                    </svg>
                   </button>
                   {searchSubmissions > 0 && (
                     <span
