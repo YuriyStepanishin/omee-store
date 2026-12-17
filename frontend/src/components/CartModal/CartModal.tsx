@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PaymentMarks, usePaymentOptions } from '@/components/LiqPayLogo/PaymentMarks';
 import { openLiqPay, type Checkout } from '@/services/liqpay';
@@ -57,7 +57,41 @@ const money = (value: number) =>
 const maxQty = (product: Product) => Math.min(99, product.stock || 99);
 
 function LiqPayMethod() {
-  return <Image className={css.paymentMark} src="/payments/liqpay-method.svg" width={40} height={26} alt="" unoptimized />;
+  return (
+    <span className={css.paymentProvider}>
+      <Image src="/payments/liqpay-symbol.svg" width={18} height={18} alt="" unoptimized />
+      LiqPay
+    </span>
+  );
+}
+
+function PaymentChoice({ title, checked, disabled, onChange, provider, children }: {
+  title: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: () => void;
+  provider?: ReactNode;
+  children?: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <label className={css.paymentChoice} data-selected={checked} data-disabled={disabled || undefined}>
+      <input type="radio" name="payment" checked={checked} disabled={disabled} onChange={onChange}
+        aria-labelledby={id} aria-describedby={children ? id + '-detail' : undefined} />
+      <span className={css.paymentChoiceBody}>
+        <span className={css.paymentChoiceHeading}>
+          <strong id={id}>{title}</strong>
+          {provider}
+        </span>
+        {children && <span className={css.paymentChoiceDetail} id={id + '-detail'}>{children}</span>}
+      </span>
+    </label>
+  );
+}
+
+function PaymentBrandRow({ methods }: { methods?: string[] }) {
+  if (!methods?.length) return null;
+  return <span className={css.paymentBrands}><PaymentMarks methods={methods} /></span>;
 }
 
 const emptyCart: ReturnType<typeof useCartStore.getState>['items'] = [];
@@ -95,10 +129,14 @@ export default function CartModal() {
   const [form, setForm] = useState(defaults);
   const [checkout, setCheckout] = useState<Checkout>();
   const paymentOptions = usePaymentOptions(isOpen);
-  const activeMethods = paymentOptions.data?.enabled && !paymentOptions.isError ? paymentOptions.data.methods : undefined;
+  const onlineAvailable = Boolean(paymentOptions.data?.enabled && !paymentOptions.isError);
+  const activeMethods = onlineAvailable ? paymentOptions.data?.methods : undefined;
+  const onlineMethodsText = [
+    ['card', 'Банківська картка'], ['gpay', 'Google Pay'], ['apay', 'Apple Pay'],
+  ].filter(([code]) => activeMethods?.includes(code)).map(([, label]) => label).join(' · ');
   const codAvailable = mode === 'delivery' && form.deliveryCarrier === 'nova_poshta';
   const method = form.method === 'on_receipt' && !codAvailable ? 'on_confirmation' : form.method;
-  const paymentTitle = method === 'on_confirmation' ? 'Після підтвердження менеджером' : method === 'on_receipt' ? 'Післяплата' : method === 'liqpay' ? 'Онлайн через LiqPay' : 'Переказ за реквізитами';
+  const paymentTitle = method === 'on_confirmation' ? 'Після підтвердження менеджером' : method === 'on_receipt' ? 'Післяплата' : method === 'liqpay' ? 'Оплата онлайн' : 'Переказ за реквізитами';
   const callbackTitle = form.callback ? 'Передзвоніть мені' : 'Можна без дзвінка';
   const online = form.method === 'liqpay';
   const [deliverySelection, setDeliverySelection] = useState(initialDeliverySelection);
@@ -472,22 +510,29 @@ export default function CartModal() {
                   />
                 </label>
               ))}
-              <fieldset className={css.modes} disabled={busy}>
+              <fieldset className={css.paymentChoices} disabled={busy}>
                 <legend>Спосіб оплати</legend>
-                {!codAvailable && <label><input type="radio" name="payment" checked={method === 'on_confirmation'}
-                  onChange={() => setForm({...form, method:'on_receipt'})}/>Після підтвердження менеджером</label>}
-                {codAvailable && <label><input type="radio" name="payment" checked={method === 'on_receipt'}
-                  onChange={() => setForm({...form, method:'on_receipt'})}/>Післяплата</label>}
-                {(paymentOptions.data?.enabled || online) && <label><input type="radio" name="payment"
-                  disabled={!paymentOptions.data?.enabled} checked={online}
-                  onChange={() => setForm({...form, method:'liqpay'})}/>
-                  <LiqPayMethod />
-                  Онлайн через LiqPay</label>}
-                <label><input type="radio" name="payment" checked={method === 'bank_transfer'}
-                  onChange={() => setForm({...form, method:'bank_transfer'})}/>Переказ за реквізитами</label>
-                {online && <PaymentMarks methods={activeMethods} />}
-                {method === 'on_receipt' && <small>Без авансу. При отриманні ви сплачуєте {money(total)} за товари, доставку й комісію за післяплату за тарифами перевізника.</small>}
-                {method === 'bank_transfer' && <small>Менеджер надасть реквізити після оформлення замовлення.</small>}
+                {(onlineAvailable || online) && (
+                  <PaymentChoice title="Оплата онлайн" checked={online} disabled={!onlineAvailable}
+                    provider={<LiqPayMethod />} onChange={() => setForm({...form, method:'liqpay'})}>
+                    {onlineAvailable ? <>
+                      {onlineMethodsText && <span>{onlineMethodsText}</span>}
+                      <PaymentBrandRow methods={activeMethods} />
+                      <span>Спосіб оплати оберете на сторінці LiqPay.</span>
+                    </> : <span>Онлайн-оплата зараз недоступна. Оберіть інший спосіб.</span>}
+                  </PaymentChoice>
+                )}
+                <PaymentChoice title={codAvailable ? 'Післяплата' : 'Після підтвердження менеджером'}
+                  checked={method === 'on_receipt' || method === 'on_confirmation'}
+                  onChange={() => setForm({...form, method:'on_receipt'})}>
+                  {method === 'on_receipt' && (
+                    <span>Без авансу. При отриманні ви сплачуєте {money(total)} за товари, доставку й комісію за післяплату за тарифами перевізника.</span>
+                  )}
+                </PaymentChoice>
+                <PaymentChoice title="Переказ за реквізитами" checked={method === 'bank_transfer'}
+                  onChange={() => setForm({...form, method:'bank_transfer'})}>
+                  {method === 'bank_transfer' && <span>Менеджер надасть реквізити після оформлення замовлення.</span>}
+                </PaymentChoice>
               </fieldset>
               <fieldset className={css.modes} disabled={busy}>
                 <legend>Підтвердження замовлення</legend>
@@ -533,8 +578,10 @@ export default function CartModal() {
                 </dd>
                 <dt>Оплата</dt>
                 <dd>
-                  {method === 'liqpay' && <PaymentMarks methods={activeMethods} />}
-                  {method === 'liqpay' && <LiqPayMethod />}{paymentTitle}{method === 'on_receipt' && ' · Комісію за післяплату сплачує покупець.'}
+                  {method === 'liqpay' ? <span className={css.paymentReview}>
+                    <span className={css.paymentChoiceHeading}><strong>{paymentTitle}</strong><LiqPayMethod /></span>
+                    <PaymentBrandRow methods={activeMethods} />
+                  </span> : <>{paymentTitle}{method === 'on_receipt' && ' · Комісію за післяплату сплачує покупець.'}</>}
                 </dd>
                 <dt>Підтвердження</dt><dd>{callbackTitle}</dd>
                 {mode === 'delivery' && <><dt>Доставка</dt><dd>За тарифами перевізника</dd></>}
