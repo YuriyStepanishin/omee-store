@@ -16,7 +16,7 @@ test('invalid sorting cannot inject SQL',async()=>{
  const calls=[];const pool={async query(sql,values){calls.push({sql,values});return {rows:calls.length===1?[{total:0}]:[]};}};
  await loadCatalogPage(pool,{search:'x'.repeat(200),sort:'DROP TABLE products',line:'invalid'});
  assert.equal(calls[0].values[0].length,120);assert.equal(calls[0].values[3],'');
- assert.match(calls[1].sql,/ORDER BY md5\(p.id::text \|\| \$7::text\),p.id/);assert.doesNotMatch(calls[1].sql,/DROP TABLE/);
+ assert.match(calls[1].sql,/DESC,md5\(p.id::text \|\| \$7::text\),p.id/);assert.doesNotMatch(calls[1].sql,/DROP TABLE/);
 });
 test('facets deduplicate brands and categories',async()=>{
  const pool={async query(){return {rows:[{category:'Шампуні',brand:'A'},{category:'Шампуні',brand:'B'},{category:'Маски',brand:'A'}]};}};
@@ -54,7 +54,8 @@ test('cart lookup binds a single UUID array and handles variants and standalone 
 test('random default uses one bounded bound seed across pages; explicit newest does not shuffle',async()=>{
  const calls=[];const pool={async query(sql,values){calls.push({sql,values});return {rows:sql.startsWith('SELECT count')?[{total:100}]:[]};}};
  for (const page of [1,2])await loadCatalogPage(pool,{page,seed:'1f2d3c4b5a698877'});
- for (const call of [calls[1],calls[3]])assert.match(call.sql,/ORDER BY md5\(p.id::text \|\| \$7::text\),p.id LIMIT \$5 OFFSET \$6/);
+ for (const call of [calls[1],calls[3]])assert.ok(call.sql.replace(/\s+/g,' ').includes('ORDER BY (EXISTS (SELECT 1 FROM product_variants stock_variant WHERE stock_variant.product_id=p.id AND stock_variant.is_active AND stock_variant.stock > 0 AND stock_variant.price > 0)) DESC'));
+ for (const call of [calls[1],calls[3]])assert.match(call.sql,/DESC,md5\(p.id::text \|\| \$7::text\),p.id LIMIT \$5 OFFSET \$6/);
  assert.deepEqual(calls[1].values.slice(4),[24,0,'1f2d3c4b5a698877']);
  assert.deepEqual(calls[3].values.slice(4),[24,24,'1f2d3c4b5a698877']);
  await loadCatalogPage(pool,{seed:"'; DROP TABLE --"});
@@ -72,4 +73,13 @@ test('demo pagination is repeatable for the same visit and shuffles with another
  assert.deepEqual(a,b);
  assert.notDeepEqual(a,c);
  assert.equal(new Set([...a.slice(0,24),...b.slice(24,48)]).size,48);
+});
+
+test('catalog shuffle ranks all purchasable items ahead of zero stock or inactive packages',()=>{
+ const products=[{id:'zero',price:100,stock:0},{id:'standalone',price:100,stock:1},
+  {id:'variants',price:100,stock:0,variants:[{isActive:true,price:100,stock:1}]},
+  {id:'inactive',price:100,stock:9,variants:[{isActive:false,price:100,stock:9}]}];
+ const ids=orderDemoCatalog(products,'random','0011223344556677').map(p=>p.id);
+ assert.deepEqual(new Set(ids.slice(0,2)),new Set(['standalone','variants']));
+ assert.deepEqual(new Set(ids.slice(2)),new Set(['zero','inactive']));
 });

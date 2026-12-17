@@ -42,7 +42,9 @@ export async function loadCartProducts(pool, ids) {
 export async function loadCatalogCategories(pool,{includeInactive=false}={}){return (await pool.query("SELECT id,name,slug FROM categories WHERE slug NOT LIKE 'import-%' AND slug NOT LIKE 'brand-%' AND ($1::boolean OR is_active) ORDER BY name",[includeInactive])).rows;}
 
 const publicCatalogOrders = Object.freeze({
- random:'md5(p.id::text || $7::text),p.id',
+ random:`(EXISTS (SELECT 1 FROM product_variants stock_variant
+   WHERE stock_variant.product_id=p.id AND stock_variant.is_active
+     AND stock_variant.stock > 0 AND stock_variant.price > 0)) DESC,md5(p.id::text || $7::text),p.id`,
  newest:'p.created_at DESC,p.id',
  price_asc:'p.price ASC,p.id',
  price_desc:'p.price DESC,p.id',
@@ -57,8 +59,11 @@ export function orderDemoCatalog(products, sort, seed) {
  if(mode==='name')return [...products].sort((a,b)=>a.title.localeCompare(b.title,'uk'));
  if(mode==='price_asc'||mode==='price_desc')return [...products].sort((a,b)=>(a.price-b.price)*(mode==='price_asc'?1:-1));
  const key=shuffleKey(seed);
- return products.map(product=>({product,rank:createHash('md5').update(String(product.id)+key).digest('hex')}))
-  .sort((a,b)=>a.rank.localeCompare(b.rank)||String(a.product.id).localeCompare(String(b.product.id)))
+ const purchasable = product => Number(product.price) > 0 && (product.stock === undefined || Number(product.stock) > 0);
+ return products.map(product=>({product,available:product.variants?.length
+  ? product.variants.some(v=>v.isActive && Number(v.stock)>0 && Number(v.price)>0) : purchasable(product),
+  rank:createHash('md5').update(String(product.id)+key).digest('hex')}))
+  .sort((a,b)=>Number(b.available)-Number(a.available)||a.rank.localeCompare(b.rank)||String(a.product.id).localeCompare(String(b.product.id)))
   .map(item=>item.product);
 }
 

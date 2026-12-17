@@ -17,8 +17,9 @@ export function availableVariants(product: Product) {
 }
 
 export function initialPackaging(product: Product, variants: ProductVariant[]) {
-  return variants.find(v => product.coverImage && v.images?.includes(product.coverImage))
-    ?? variants.find(v => v.price > 0 && v.stock > 0) ?? variants[0];
+  const cover = variants.find(v => product.coverImage && v.images?.includes(product.coverImage));
+  if (cover && cover.price > 0 && cover.stock > 0) return cover;
+  return variants.find(v => v.price > 0 && v.stock > 0) ?? cover ?? variants[0];
 }
 
 export function withPackaging(product: Product, variant?: ProductVariant): Product {
