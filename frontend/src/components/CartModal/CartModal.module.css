@@ -67,8 +67,62 @@
   .field input { min-width: 0; max-width: 100%; min-height: var(--control-height); padding: 8px 12px; font-size: 14px; line-height: 1.5; border-radius: var(--control-radius); }
   .primary, .secondary { min-height: var(--control-height); padding: 8px 16px; font-size: 14px; font-weight: 600; line-height: 1.5; border-radius: var(--control-radius); }
 }
-.paymentMark { flex: none; width: 40px; height: auto; background: white; border-radius: 2px; vertical-align: middle; }
-dd .paymentMark { margin-inline-end: 8px; }
+.paymentChoices {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.paymentChoices legend { padding: 0; margin: 0 0 9px; font-weight: 800; }
+.paymentChoice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-block-size: 46px;
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.paymentChoice > input {
+  inline-size: 16px;
+  block-size: 16px;
+  margin: .27em 0 0;
+  accent-color: var(--color-primary);
+}
+.paymentChoice[data-selected='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.paymentChoice[data-disabled='true'] { cursor: default; }
+.paymentChoiceBody, .paymentChoiceDetail { display: grid; gap: 5px; min-width: 0; }
+.paymentChoiceHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.paymentChoiceHeading strong { font-size: 14px; line-height: 1.45; }
+.paymentChoiceDetail { color: var(--color-muted); font-size: 12px; line-height: 1.45; }
+.paymentProvider { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; font-weight: 750; }
+.paymentProvider img { inline-size: 18px; block-size: 18px; object-fit: contain; }
+.paymentBrands { display: block; }
+.paymentBrands > span { padding-block: 3px; gap: 6px; }
+.paymentBrands img {
+  inline-size: 48px;
+  block-size: 31px;
+  padding: 2px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #fff;
+}
+.paymentReview {
+  display: block;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+}
 .consent { display:flex; gap:10px; align-items:center; margin:16px 0; }
 .consent input { width:20px; height:20px; flex:none; }
 .consent a { text-decoration:underline; }
