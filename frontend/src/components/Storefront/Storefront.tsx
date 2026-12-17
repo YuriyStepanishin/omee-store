@@ -454,25 +454,25 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
                       setSearch(event.target.value);
                     }}
                   />
-                </div>
-                <div className={cx('catalog-search-button')}>
-                  <button type="submit" className={cx('catalog-search-submit')} aria-label="Знайти">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      <circle cx="10.5" cy="10.5" r="5.5" />
-                      <path d="m14.5 14.5 5 5" />
-                    </svg>
-                  </button>
-                  {searchSubmissions > 0 && (
-                    <span
-                      key={searchSubmissions}
-                      className={cx('search-stars')}
-                      aria-hidden="true"
-                    >
-                      {Array.from({ length: 6 }, (_, index) => (
-                        <span key={index} />
-                      ))}
-                    </span>
-                  )}
+                  <div className={cx('catalog-search-button')}>
+                    <button type="submit" className={cx('catalog-search-submit')} aria-label="Знайти">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="10.5" cy="10.5" r="5.5" />
+                        <path d="m14.5 14.5 5 5" />
+                      </svg>
+                    </button>
+                    {searchSubmissions > 0 && (
+                      <span
+                        key={searchSubmissions}
+                        className={cx('search-stars')}
+                        aria-hidden="true"
+                      >
+                        {Array.from({ length: 6 }, (_, index) => (
+                          <span key={index} />
+                        ))}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </form>
               <div className={cx('catalog-filter-header')}>
