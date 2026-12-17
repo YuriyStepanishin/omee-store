@@ -89,6 +89,11 @@ export async function callback(pool,data,signature) {
       await client.query('UPDATE liqpay_transactions SET state=$2,payment_id=$3,updated_at=now() WHERE order_id=$1',[event.order_id,event.status,pid]);
       if(paid||reversed) await client.query('UPDATE orders SET payment_status=$2,updated_at=now() WHERE id=$1',[event.order_id,paid?'PAID':'UNCONFIRMED']);
     }
+    if (event.status === 'success' && row.state !== 'reversed' &&
+        (await client.query("SELECT to_regclass('public.altegio_sales_queue') AS queue")).rows[0]?.queue) {
+      await client.query("INSERT INTO altegio_sales_queue(order_id) VALUES ($1) ON CONFLICT DO NOTHING",[event.order_id]);
+    }
     await client.query('COMMIT');
+    return event.status === 'success' ? event.order_id : null;
   } catch(error) {await client.query('ROLLBACK');throw error;} finally {client.release();}
 }

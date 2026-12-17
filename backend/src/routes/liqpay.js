@@ -1,6 +1,7 @@
 import {Router,urlencoded} from 'express';
 import {randomUUID} from 'node:crypto';
 import {getPool} from '../config/db.js';
+import {processAltegioSale} from '../services/altegioSalesQueue.js';
 import {requireRole} from '../middleware/auth.js';
 import {defaultTerms,getOffer,saveOffer} from '../services/offer.js';
 import {paymentMethods,callback,checkout,masterKey,problem,seal,siteOrigin,unseal,sandboxCheckout} from '../services/liqpay.js';
@@ -28,7 +29,13 @@ export function liqpayRoutes(config) {
   });
   router.post('/liqpay/callback',urlencoded({extended:false,limit:'32kb'}),async(req,res)=>{
     if(config.mode!=='postgres')return res.sendStatus(503);
-    await callback(pool(),req.body?.data,req.body?.signature);
+    const paidOrderId = await callback(pool(),req.body?.data,req.body?.signature);
+    if (paidOrderId) {
+      try {
+        const state = await processAltegioSale(pool(),paidOrderId);
+        if (state === 'review') console.warn('Altegio sale needs review:',paidOrderId);
+      } catch (e) { console.warn('Altegio sale queued or needs review:',e?.code ?? 'unknown'); }
+    }
     res.status(200).send('ok');
   });
   const path='/admin/payments';
