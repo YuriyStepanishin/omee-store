@@ -28,6 +28,9 @@ import { useDesktop } from '@/hooks/useDesktop';
 import { catalogPageSize } from '@/utils/pagination';
 import Pagination, { ArticleGrid } from './Pagination';
 import css from './Storefront.module.css';
+
+// Restore once the home catalog has been filled. Does not affect pagination.
+const SHOW_HOME_CATALOG_COUNT = false;
 const catalogLines = [...PRODUCT_LINES, {id:'accessories',label:'Аксесуари'}, {id:'sale',label:'Акції'}] as const;
 type ProductLine = typeof catalogLines[number]['id'];
 const cx = (value: string) =>
@@ -565,26 +568,30 @@ export default function App({ initialCatalog }: { initialCatalog?: CatalogPageRe
                   onChange={setCatalogSort}
                 />
               </div>
-              <div className={cx('catalog-filter-footer')}>
-                <p className={cx('catalog-count')} role="status">
-                  Знайдено: {catalogTotal ?? '…'}
-                </p>
-                {filtersOpen && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBrand('all');
-                      setCategory('all');
-                      setSearch('');
-                      setLine('all');
-                      setCatalogSort('newest');
-                      setCatalogPage(1);
-                    }}
-                  >
-                    Скинути
-                  </button>
-                )}
-              </div>
+              {(SHOW_HOME_CATALOG_COUNT || filtersOpen) && (
+                <div className={cx('catalog-filter-footer')}>
+                  {SHOW_HOME_CATALOG_COUNT && (
+                    <p className={cx('catalog-count')} role="status">
+                      Знайдено: {catalogTotal ?? '…'}
+                    </p>
+                  )}
+                  {filtersOpen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBrand('all');
+                        setCategory('all');
+                        setSearch('');
+                        setLine('all');
+                        setCatalogSort('newest');
+                        setCatalogPage(1);
+                      }}
+                    >
+                      Скинути
+                    </button>
+                  )}
+                </div>
+              )}
             </section>
             {pageQuery.isPending && (
               <>

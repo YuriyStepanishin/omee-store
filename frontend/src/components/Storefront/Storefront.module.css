@@ -401,6 +401,7 @@
   padding-top: 4px;
 }
 .catalog-filter-footer button {
+  margin-inline-start: auto;
   min-height: 44px;
   padding: 0;
   border: 0;
