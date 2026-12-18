@@ -1,3 +1,4 @@
+import { altegioAuthorization, invalidateAltegioAuthorization } from './altegioAuth.js';
 import { altegioConfig, altegioId } from './altegio.js';
 
 const fail = (message, code) => Object.assign(new Error(message), { code });
@@ -54,12 +55,18 @@ function linesMatch(values, goods, fromListing) {
     return matches;
   });
 }
-async function api(config, path, request, payload) {
+async function api(config, path, request, payload, retry = true) {
+  const auth = await altegioAuthorization(config, request);
   const response = await request('https://api.alteg.io/api/v1' + path, {
     method: payload ? 'POST' : 'GET', headers: { Accept:'application/vnd.api.v2+json',
-      Authorization: 'Bearer ' + config.partnerToken + ', User ' + config.userToken, 'Content-Type':'application/json' },
+      Authorization: auth, 'Content-Type':'application/json' },
     redirect:'error', signal:AbortSignal.timeout(7000), ...(payload && {body:JSON.stringify(payload)}),
   });
+  if (response.status === 401 && config.clientId && config.clientSecret) {
+    invalidateAltegioAuthorization(config, auth);
+    // Never retry a write here; the queue verifies the warehouse document before retrying.
+    if (!payload && retry) return api(config, path, request, undefined, false);
+  }
   const body = await response.json().catch(() => null);
   if (!response.ok || body?.success !== true) throw fail('Altegio не підтвердив операцію (HTTP ' + response.status + ').', 'upstream');
   return body.data;
