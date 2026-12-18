@@ -19,8 +19,8 @@ export function altegioConfig(env = process.env) {
   const locationId = altegioId(env.ALTEGIO_LOCATION_ID?.trim());
   const clientId = env.ALTEGIO_CLIENT_ID?.trim();
   const clientSecret = env.ALTEGIO_CLIENT_SECRET?.trim();
-  if (!partnerToken || !locationId || Boolean(clientId) !== Boolean(clientSecret) ||
-      (!clientId && !userToken)) return null;
+  if (!locationId || Boolean(clientId) !== Boolean(clientSecret) ||
+      (!clientId && (!partnerToken || !userToken))) return null;
   const configuredStorageId = env.ALTEGIO_STORAGE_ID?.trim();
   const storageId = altegioId(configuredStorageId);
   if (configuredStorageId && !storageId) return null;
