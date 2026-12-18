@@ -10,7 +10,7 @@ export async function altegioAuthorization(config, request = fetch) {
     return `Bearer ${config.partnerToken}, User ${config.userToken}`;
 
   // Server-local cache. Share in-flight requests; instances may renew independently.
-  const key = config.clientId;
+  const key = config.clientId + ':' + config.locationId;
   let state = tokens.get(key);
   if (state?.secret !== config.clientSecret) {
     state = { secret: config.clientSecret };
@@ -26,7 +26,8 @@ export async function altegioAuthorization(config, request = fetch) {
           'Content-Type': 'application/x-www-form-urlencoded',
           Accept: 'application/json',
         },
-        body: 'grant_type=client_credentials',
+        body: new URLSearchParams({grant_type: 'client_credentials', location_id: config.locationId,
+          resource: 'https://api.alteg.io'}),
         redirect: 'error',
         signal: AbortSignal.timeout(5000),
       });
@@ -42,12 +43,12 @@ export async function altegioAuthorization(config, request = fetch) {
     }).finally(() => { state.pending = null; });
     await state.pending;
   }
-  return `Bearer ${config.partnerToken}, User ${state.token}`;
+  return `Bearer ${state.token}`;
 }
 
 export function invalidateAltegioAuthorization(config, header) {
   if (!usesAltegioOAuth(config)) return;
-  const state = tokens.get(config.clientId);
-  if (state?.secret === config.clientSecret && header === `Bearer ${config.partnerToken}, User ${state.token}`)
+  const state = tokens.get(config.clientId + ':' + config.locationId);
+  if (state?.secret === config.clientSecret && header === `Bearer ${state.token}`)
     state.expiresAt = 0;
 }
