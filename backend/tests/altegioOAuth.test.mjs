@@ -22,11 +22,11 @@ test('OAuth shares one token across catalog, storage and sales reads, using only
   let tokenRequests = 0;
   const request = async (url, opts) => {
     if (url === endpoint) {
-      assert.equal(opts.body, 'grant_type=client_credentials');
+      assert.deepEqual(Object.fromEntries(opts.body), {grant_type:'client_credentials',location_id:'123',resource:'https://api.alteg.io'});
       assert.equal(opts.headers.Authorization, 'Basic ' + Buffer.from('test-shared:fixture-secret').toString('base64'));
       return token(++tokenRequests);
     }
-    assert.equal(opts.headers.Authorization, 'Bearer fixture-partner, User fixture-token-1');
+    assert.equal(opts.headers.Authorization, 'Bearer fixture-token-1');
     assert.match(url, /\/api\/v1\//);
     if (url.endsWith('/products/789')) return api({good_id:789,title:'Sample',actual_amounts:[
       {storage_id:12,amount:40},{storage_id:456,amount:0}
@@ -58,7 +58,7 @@ test('renews after a rejected read, but never repeats a rejected sale POST', asy
       return Response.json({}, {status:401});
     }
     if (++reads === 1) return Response.json({}, {status:401});
-    assert.equal(opts.headers.Authorization, 'Bearer fixture-partner, User fixture-token-2');
+    assert.equal(opts.headers.Authorization, 'Bearer fixture-token-2');
     return api({good_id:789,actual_amounts:[{storage_id:456,amount:4}]});
   };
   assert.equal((await checkAltegioConnection(config,'789',request,true)).product.stock,4);
