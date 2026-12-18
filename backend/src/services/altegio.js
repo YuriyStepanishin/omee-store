@@ -1,3 +1,5 @@
+import { altegioAuthorization, invalidateAltegioAuthorization, usesAltegioOAuth } from './altegioAuth.js';
+
 const baseUrl = 'https://api.alteg.io/api';
 
 function error(status, message) {
@@ -15,23 +17,28 @@ export function altegioConfig(env = process.env) {
   const partnerToken = env.ALTEGIO_PARTNER_TOKEN?.trim();
   const userToken = env.ALTEGIO_USER_TOKEN?.trim();
   const locationId = altegioId(env.ALTEGIO_LOCATION_ID?.trim());
-  if (!partnerToken || !userToken || !locationId) return null;
+  const clientId = env.ALTEGIO_CLIENT_ID?.trim();
+  const clientSecret = env.ALTEGIO_CLIENT_SECRET?.trim();
+  if (!locationId || Boolean(clientId) !== Boolean(clientSecret) ||
+      (!clientId && (!partnerToken || !userToken))) return null;
   const configuredStorageId = env.ALTEGIO_STORAGE_ID?.trim();
   const storageId = altegioId(configuredStorageId);
   if (configuredStorageId && !storageId) return null;
-  return { partnerToken, userToken, locationId, storageId };
+  return { partnerToken, locationId, storageId, ...(clientId ? { clientId, clientSecret } : { userToken }) };
 }
 
 export async function checkAltegioConnection(config, productId = null, request = fetch, stockOnly = false) {
   if (!config) throw error(503, 'Налаштуйте доступ до Altegio на сервері.');
 
-  async function read(path, version = 1) {
+  const oauth = usesAltegioOAuth(config);
+  async function read(path, version = 1, object = false, retry = true) {
+    const auth = await altegioAuthorization(config, request);
     let response;
     try {
       response = await request(`${baseUrl}/v${version}${path}`, {
         headers: {
           Accept: 'application/vnd.api.v2+json',
-          Authorization: `Bearer ${config.partnerToken}, User ${config.userToken}`,
+          Authorization: auth,
           'Content-Type': 'application/json',
         },
         redirect: 'error',
@@ -39,6 +46,10 @@ export async function checkAltegioConnection(config, productId = null, request =
       });
     } catch {
       throw error(502, 'Altegio не відповідає. Спробуйте ще раз.');
+    }
+    if (response.status === 401 && oauth) {
+      invalidateAltegioAuthorization(config, auth);
+      if (retry) return read(path, version, object, false);
     }
     if ([401, 403].includes(response.status))
       throw error(502, 'Altegio відхилив запит. Перевірте токени й права на товари та склад.');
@@ -49,7 +60,8 @@ export async function checkAltegioConnection(config, productId = null, request =
     if (!response.ok)
       throw error(502, 'Altegio повернув помилку. Спробуйте ще раз.');
     const body = await response.json().catch(() => null);
-    if (!Array.isArray(body?.data) || (version === 1 && body.success !== true))
+    if ((object ? !body?.data || typeof body.data !== 'object' || Array.isArray(body.data) : !Array.isArray(body?.data)) ||
+        (version === 1 && body.success !== true))
       throw error(502, 'Altegio повернув дані в неочікуваному форматі.');
     return body.data;
   }
@@ -58,12 +70,14 @@ export async function checkAltegioConnection(config, productId = null, request =
   async function listProducts() {
     const catalog = new Map();
     for (let page = 1; ; page++) {
-      const rows = await read(`/locations/${locationId}/products?page=${page}&limit=250`, 2);
+      const rows = oauth
+        ? await read(`/locations/${locationId}/products?page=${page}&count=250`)
+        : await read(`/locations/${locationId}/products?page=${page}&limit=250`, 2);
       if (!rows.length) return [...catalog.values()];
       const previousSize = catalog.size;
       for (const row of rows) {
-        const id = altegioId(row?.id);
-        const title = row?.attributes?.title;
+        const id = altegioId(oauth ? row?.good_id : row?.id);
+        const title = oauth ? row?.title : row?.attributes?.title;
         if (!id || typeof title !== 'string') throw error(502, 'Altegio повернув некоректний товар.');
         catalog.set(id, { id, title });
       }
@@ -87,6 +101,16 @@ export async function checkAltegioConnection(config, productId = null, request =
 
   const product = stockOnly ? { id: productId, title: productId } : result.products.find(item => item.id === productId);
   if (!product) throw error(404, 'Товар із таким ID відсутній у каталозі цієї філії Altegio.');
+
+  if (oauth) {
+    const detail = await read(`/locations/${locationId}/products/${productId}`, 1, true);
+    if (altegioId(detail.good_id) !== productId || !Array.isArray(detail.actual_amounts))
+      throw error(502, 'Altegio повернув некоректний товар або залишки.');
+    const entries = detail.actual_amounts.filter(row => altegioId(row?.storage_id) === warehouse.id);
+    if (entries.length > 1 || (entries.length && !Number.isFinite(entries[0].amount)))
+      throw error(502, 'Altegio повернув некоректний залишок товару.');
+    return { ...result, product: { id: productId, title: detail.title || product.title, stock: entries[0]?.amount ?? null } };
+  }
 
   const amounts = await read(`/locations/${locationId}/products/${productId}/storage_amounts`, 2);
   const entries = amounts.filter(row => altegioId(row?.attributes?.storage_id) === warehouse.id);
