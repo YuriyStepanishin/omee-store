@@ -679,7 +679,7 @@ export default function Products() {
                   </div>)}
                 </div>
               </section>
-              <VariantFields key={id ?? 'new'} busy={busy} onStock={(key, crmId, stock) => setForm(current => ({
+              <VariantFields key={'variants:' + (id ?? 'new')} busy={busy} onStock={(key, crmId, stock) => setForm(current => ({
                 ...current, variants: current.variants.map(v => v.key === key && v.altegioProductId.trim() === crmId ? {...v, stock: String(stock)} : v)
               }))}
                 variants={form.variants}
@@ -711,7 +711,7 @@ export default function Products() {
                   : 'Тег додає товар до «Акцій», але не змінює ціну.'}
               </p>
               <details
-                key={id ?? 'new-product'}
+                key={'extras:' + (id ?? 'new')}
                 className={css.productExtras}
                 onInvalidCapture={e => {
                   e.currentTarget.open = true;
