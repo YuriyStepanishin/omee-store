@@ -1,4 +1,5 @@
 'use client';
+import { CareFilters, careKey } from '@/components/CareFilters';
 import Link from 'next/link';
 import ProductPhoto from '@/components/ProductPhoto/ProductPhoto';
 import ReactPaginate from 'react-paginate';
@@ -48,11 +49,12 @@ const defaults = {
   isActive: false,
   coverImage: null as string | null,
   images: [] as string[],
+  care: '',
   badges: [] as ProductBadge[],
   characteristics: [] as Array<{ name: string; value: string }>,
 };
 
-const managedCharacteristics = new Set([
+const managedCharacteristics = new Set([careKey,
   'brand', 'brandId', 'Бренд', 'Brand', 'group', 'Група', 'Лінійка', 'audience',
 ]);
 
@@ -178,6 +180,7 @@ export default function Products() {
       coverImage: product.coverImage ?? null,
       images: product.sharedImages ?? [],
       characteristics: editableCharacteristics(product).map(([name, value]) => ({ name, value })),
+      care: String(product.characteristics[careKey] || ''),
       badges: product.badges || [],
     });
     setMessage('');
@@ -201,7 +204,8 @@ export default function Products() {
       const characteristics = Object.fromEntries(
         rows.map(row => [row.name.trim(), row.value.trim()])
       );
-      const { characteristics: ignored, ...input } = form;
+      if (form.care) characteristics[careKey] = form.care;
+      const { care, characteristics: ignored, ...input } = form;
       const variants = form.variants.map((row, index) => ({
         id: row.id,
         images: row.images,
@@ -239,6 +243,7 @@ export default function Products() {
           const saved = await getProduct(id);
           const entries = editableCharacteristics(saved);
           if (
+            String(saved.characteristics[careKey] || '') !== care ||
             saved.name !== form.name.trim() ||
             entries.length !== rows.length ||
             entries.some(([name, value]) => characteristics[name] !== value)
@@ -724,6 +729,10 @@ export default function Products() {
                     editing={Boolean(id)}
                     onChange={variants => setForm({ ...form, variants })}
                   />
+                  <div><p>Фільтри каталогу</p>
+                    <CareFilters category={categories.find(c=>c.id===form.categoryId)?.name || ''}
+                      value={form.care} onChange={care=>setForm({...form,care})}/>
+                  </div>
                   <ProductBadgeEditor
                     value={form.badges}
                     onChange={badges => setForm({ ...form, badges })}

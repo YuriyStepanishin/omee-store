@@ -69,7 +69,7 @@ export function orderDemoCatalog(products, sort, seed) {
 
 // A deterministic rank for each page visit keeps LIMIT/OFFSET consistent.
 // Paginated public listing. All filters apply in SQL before LIMIT/OFFSET.
-export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',category='',line='',sort='random',seed}={}) {
+export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',category='',line='',sort='random',seed,care}={}) {
  const safePage=Math.max(1,Math.min(100000,Math.floor(Number(page)||1)));
  const safeLimit=Math.max(1,Math.min(48,Math.floor(Number(limit)||24)));
  const q=String(search).trim().slice(0,120);
@@ -88,6 +88,19 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
      ? `AND (CASE WHEN to_jsonb(c)->>'section' IN ('hair','body','accessories') THEN to_jsonb(c)->>'section'='accessories' ELSE concat_ws(' ',c.name,p.name,p.characteristics->>'group',p.characteristics->>'Категорія',p.characteristics->'sourceData'->>'category')
        ~* '(аксесуар|гребін|щітк|брашинг|резинк|гумк[аи] для волос|заколк|шпильк|крабик|косметичк|обруч для волос|hairbrush|hair brush|scrunchie|accessories)' END)`
      : '';
+ const countValues=[q,selectedBrand,selectedCategory,selectedLine];
+ let careGroups=[];
+ if(typeof care==='string' && care.length<=3000){
+   try {
+     const parsed=JSON.parse(care);
+     if(Array.isArray(parsed) && parsed.length<=6 && parsed.every(group=>
+       Array.isArray(group) && group.length && group.length<=8 &&
+       group.every(item=>typeof item==='string' && item.length<=60))) careGroups=parsed;
+   } catch { /* Ignore malformed optional filters. */ }
+ }
+ const careClause=values=>careGroups.map(group=>
+   ` AND string_to_array(coalesce(p.characteristics->>'Фільтри догляду',''),'|') && $${values.push(group)}::text[]`
+ ).join('');
  const where=`p.is_active AND c.is_active AND ${canonicalProduct} ${section}
  AND ($1::text='' OR p.name ILIKE '%'||$1||'%' OR p.sku ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%'
   OR EXISTS (
@@ -97,7 +110,7 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
  AND ($2::text='' OR b.name=$2)
  AND ($3::text='' OR c.name=$3 OR p.characteristics->>'group'=$3 OR p.characteristics->'sourceData'->>'category'=$3)
  AND ($4::text='' OR ${catalogProductLine}=$4)`;
- const count=await pool.query(`SELECT count(*)::integer AS total FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id WHERE ${where}`,[q,selectedBrand,selectedCategory,selectedLine]);
+ const count=await pool.query(`SELECT count(*)::integer AS total FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id WHERE ${where}${careClause(countValues)}`,countValues);
  const total=count.rows[0].total;
  const result=await pool.query(`SELECT p.id,p.name AS title,p.sku,c.name AS category,p.price,p.old_price AS "oldPrice",p.stock,p.description,p.badges,b.name AS "brandName",
  ${variantJson()} AS variants,${productReviewSummary},
@@ -107,7 +120,7 @@ export async function loadCatalogPage(pool,{page=1,limit=24,search='',brand='',c
  p.characteristics->>'sourceCoverImage' AS "coverImage",p.characteristics->'sourceSharedImages' AS "sharedImages",true AS "isPublished",
  COALESCE((SELECT json_agg(image_url ORDER BY (image_url LIKE 'https://res.cloudinary.com/%') DESC,sort_order,id) FROM (SELECT image_url,sort_order,id FROM product_images WHERE product_id=p.id ORDER BY (image_url LIKE 'https://res.cloudinary.com/%') DESC,sort_order,id LIMIT 1) cover),'[]'::json) AS images
  FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN brands b ON b.id=p.brand_id
- WHERE ${where} ORDER BY ${order} LIMIT $5 OFFSET $6`,pageValues);
+ WHERE ${where}${careClause(pageValues)} ORDER BY ${order} LIMIT $5 OFFSET $6`,pageValues);
  return {products:result.rows.map(row=>{const product={...row,...catalogDetails(row),image:row.coverImage||row.images[0]||row.sharedImages?.[0]||'',price:Number(row.price),oldPrice:row.oldPrice===null?null:Number(row.oldPrice)};return {...product,images:[product.image],characteristics:{},details:[]};}),page:safePage,limit:safeLimit,total,pages:Math.ceil(total/safeLimit)};
 }
 
