@@ -214,7 +214,7 @@ export default function App({ initialCatalog, catalogSeed }: { initialCatalog?: 
       clearTimeout(searchScrollTimer.current);
       setBrand(key === 'brand' ? value : 'all');
       setLine(selected?.id ?? 'all');
-      setCare(''); setCategory((key === 'hair' || key === 'body') && value ? value : 'all');
+      setCategory((key === 'hair' || key === 'body') && value ? value : 'all');
       setSearch('');
       setDebouncedSearch('');
       setCatalogPage(1);
@@ -525,7 +525,7 @@ export default function App({ initialCatalog, catalogSeed }: { initialCatalog?: 
                       aria-pressed={line === item.id}
                       onClick={() => {
                         setLine(item.id);
-                        setCare(''); setCategory('all');
+                        setCategory('all');
                         setBrand('all');
                         setSearch('');
                       }}
@@ -567,7 +567,7 @@ export default function App({ initialCatalog, catalogSeed }: { initialCatalog?: 
                       label: name,
                     })),
                   ]}
-                  onChange={value=>{setCare(''); setCategory(value)}}
+                  onChange={setCategory}
                 />
                 <CatalogFilter
                   label="Сортування"
@@ -575,7 +575,7 @@ export default function App({ initialCatalog, catalogSeed }: { initialCatalog?: 
                   options={catalogSortOptions}
                   onChange={setCatalogSort}
                 />
-                {line !== 'body' && line !== 'accessories' && <CareFilters category={category} value={care} onChange={setCare}/>}
+                <CareFilters value={care} onChange={setCare}/>
               </div>
               {(SHOW_HOME_CATALOG_COUNT || filtersOpen) && (
                 <div className={cx('catalog-filter-footer')}>

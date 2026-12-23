@@ -35,29 +35,27 @@ const groups = {
     "Наповнення",
     "Кондиціонування"
   ],
-  "Незмивний догляд": [
+  "Вид незмивного догляду": [
     "Спрей",
     "Крем",
     "Флюїд",
     "Молочко",
     "Олійка"
   ],
-  "Трихологічні засоби": [
+  "Вид трихологічного засобу": [
     "Шампунь",
     "Маски для шкіри голови",
     "Лосьйони",
     "Пілінги / скраби"
   ]
 };
-const rules = [/шампун/i, /кондиціон|маски для волосся/i, /кондиціон/i, /маски для волосся/i, /незмив|спреї для волосся|креми для волосся|флюїди|термозахист|олії|бальзами\/кондиціонери/i, /трихолог|терапевтич|пілінги|скраби для голови/i];
 
-export function CareFilters({category,value,onChange}:{
-  category:string; value:string; onChange:(value:string)=>void;
+export function CareFilters({value,onChange}:{
+  value:string; onChange:(value:string)=>void;
 }) {
   const selected = value.split('|').filter(Boolean);
-  return <div className={styles.groups}>{Object.entries(groups).map(([label,options],i)=>{
+  return <div className={styles.groups}>{Object.entries(groups).map(([label,options])=>{
     const count = options.filter(item=>selected.includes(item)).length;
-    if (!count && category && category !== 'all' && !rules[i].test(category)) return null;
     const remove = (item:string) => onChange(selected.filter(v=>v!==item).join('|'));
     return <div className={styles.card} key={label}>
       <details>

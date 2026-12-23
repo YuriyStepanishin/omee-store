@@ -729,8 +729,8 @@ export default function Products() {
                     editing={Boolean(id)}
                     onChange={variants => setForm({ ...form, variants })}
                   />
-                  <div style={{gridColumn:'1 / -1',minWidth:0}}><p style={{fontFamily:'var(--font-display)',fontSize:'1.1rem'}}>Фільтри каталогу</p>
-                    <CareFilters category={categories.find(c=>c.id===form.categoryId)?.name || ''}
+                  <div style={{gridColumn:'1 / -1',minWidth:0}}><p style={{fontFamily:'var(--font-display)',fontSize:'1.1rem'}}>Властивості товару</p>
+                    <CareFilters
                       value={form.care} onChange={care=>setForm({...form,care})}/>
                   </div>
                   <ProductBadgeEditor
