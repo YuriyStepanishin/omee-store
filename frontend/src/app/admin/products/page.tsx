@@ -729,7 +729,7 @@ export default function Products() {
                     editing={Boolean(id)}
                     onChange={variants => setForm({ ...form, variants })}
                   />
-                  <div><p>Фільтри каталогу</p>
+                  <div style={{gridColumn:'1 / -1',minWidth:0}}><p style={{fontFamily:'var(--font-display)',fontSize:'1.1rem'}}>Фільтри каталогу</p>
                     <CareFilters category={categories.find(c=>c.id===form.categoryId)?.name || ''}
                       value={form.care} onChange={care=>setForm({...form,care})}/>
                   </div>
@@ -820,8 +820,8 @@ export default function Products() {
                 </div>
               </details>
               <div className={css.actions}>
-                <button className={css.button + ' ' + css.primary}>
-                  {busy ? 'Збереження…' : 'Зберегти'}
+                <button className={css.button + ' ' + css.primary} style={{borderRadius:24,minHeight:46,paddingInline:24,background:'var(--color-primary)',color:'var(--color-on-primary)'}}>
+                  {busy ? 'Збереження…' : id ? 'Зберегти зміни' : 'Зберегти'}
                 </button>
                 {id && (
                   <button

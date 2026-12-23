@@ -596,7 +596,7 @@ export default function App({ initialCatalog, catalogSeed }: { initialCatalog?: 
                         setCatalogPage(1);
                       }}
                     >
-                      Скинути
+                      Скинути фільтри
                     </button>
                   )}
                 </div>

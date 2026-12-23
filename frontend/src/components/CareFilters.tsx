@@ -1,3 +1,5 @@
+import styles from './CareFilters.module.css';
+
 export const careKey = 'Фільтри догляду';
 const groups = {
   "Тип шкіри голови": [
@@ -53,19 +55,29 @@ export function CareFilters({category,value,onChange}:{
   category:string; value:string; onChange:(value:string)=>void;
 }) {
   const selected = value.split('|').filter(Boolean);
-  return <>{Object.entries(groups).map(([label,options],i)=>{
+  return <div className={styles.groups}>{Object.entries(groups).map(([label,options],i)=>{
     const count = options.filter(item=>selected.includes(item)).length;
     if (!count && category && category !== 'all' && !rules[i].test(category)) return null;
-    return <details key={label} style={{padding:'8px 0',minWidth:0}}>
-      <summary style={{cursor:'pointer'}}>{label}{count ? ' ('+count+')' : ''}</summary>
-      {options.map(item=><label key={item} style={{display:'flex',gap:8,alignItems:'center',padding:'6px 0',cursor:'pointer'}}>
-        <input type="checkbox" style={{width:17,height:17,minHeight:0,flexShrink:0}}
-          checked={selected.includes(item)}
-          onChange={event=>onChange((event.target.checked ? [...selected,item] : selected.filter(v=>v!==item)).join('|'))}/>
-        {item}
-      </label>)}
-    </details>
-  })}</>
+    const remove = (item:string) => onChange(selected.filter(v=>v!==item).join('|'));
+    return <div className={styles.card} key={label}>
+      <details>
+        <summary>{label}{count ? ' ('+count+')' : ''}</summary>
+        <div className={styles.options}>
+          {options.map(item=><label key={item}>
+            <input type="checkbox" checked={selected.includes(item)}
+              onChange={event=>event.target.checked ? onChange([...selected,item].join('|')) : remove(item)}/>
+            {item}
+          </label>)}
+        </div>
+      </details>
+      {count > 0 && <div className={styles.tags}>
+        {options.filter(item=>selected.includes(item)).map(item=>
+          <button type="button" key={item} aria-label={'Прибрати: '+item} onClick={()=>remove(item)}>
+            {item} <span aria-hidden="true">×</span>
+          </button>)}
+      </div>}
+    </div>
+  })}</div>
 }
 
 export function careQuery(value:string) {

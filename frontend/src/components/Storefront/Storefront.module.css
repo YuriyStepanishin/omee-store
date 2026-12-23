@@ -401,17 +401,18 @@
   padding-top: 4px;
 }
 .catalog-filter-footer button {
-  margin-inline-start: auto;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-primary);
-  font-size: 13px;
-  font-weight: 750;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  margin:10px 0 14px auto;
+  min-height:46px;
+  width:min(100%,340px);
+  padding:8px 18px;
+  border:1.5px solid var(--color-primary);
+  border-radius:var(--radius-lg);
+  background:transparent;
+  color:var(--color-primary);
+  font-weight:750;
 }
+.catalog-filter-footer button:hover { background:var(--color-primary-soft) }
+@media(max-width:600px){.catalog-filter-footer button{width:100%}}
 .catalog-count {
   padding-block: 10px;
   color: var(--color-muted);
