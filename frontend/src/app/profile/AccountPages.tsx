@@ -1,4 +1,5 @@
 'use client';
+import { formatMoney as money } from '@/utils/formatMoney';
 import Link from 'next/link';
 import {useEffect,useState,type ReactNode} from 'react';
 import NovaTrackingStatus from '@/components/DeliveryFields/NovaTrackingStatus';
@@ -14,7 +15,7 @@ import type {Product} from '@/types/store';
 import {useCartStore} from '@/store/cart';
 import css from './Account.module.css';
 import {deliveryLabel,orderStatusLabel,paymentMethodLabel,paymentState,trackingPage} from '@/constants/order';
-const money=(amount:string|number)=>new Intl.NumberFormat('uk-UA',{style:'currency',currency:'UAH'}).format(Number(amount));
+
 function Account({title,children}:{title:string;children:ReactNode}) {
   const {user,loaded,error}=useAuthStore();
   return <main className={css.page}><nav className={css.nav} aria-label="Особистий кабінет"><Link href="/profile">Профіль</Link><Link href="/profile/orders">Мої замовлення</Link><Link href="/profile/wishlist">Список бажань</Link><Link href="/#catalog">До каталогу</Link></nav><h1>{title}</h1>

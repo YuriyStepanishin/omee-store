@@ -1,4 +1,5 @@
 'use client';
+import { formatMoney as money } from '@/utils/formatMoney';
 import { productPath } from '@/constants/site';
 import { useState } from 'react';
 import type { Product } from '@/types/store';
@@ -15,10 +16,7 @@ import {
   initialPackaging,
   withPackaging,
 } from './productPackaging';
-const money = (value: number) =>
-  new Intl.NumberFormat('uk-UA', { style: 'currency', currency: 'UAH' }).format(
-    value
-  );
+
 export const canAddProduct = (p: Product) =>
   p.isPublished === true &&
   Number.isFinite(p.price) &&

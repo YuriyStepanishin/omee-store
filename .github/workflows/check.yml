@@ -15,5 +15,6 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm ci --prefix backend
       - run: npm run typecheck
+      - run: node --experimental-strip-types --test frontend/tests/formatMoney.test.mjs
       - run: npm test
       - run: npm run build

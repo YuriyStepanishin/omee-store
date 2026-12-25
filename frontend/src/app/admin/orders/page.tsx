@@ -1,4 +1,5 @@
 'use client';
+import { formatMoney as money } from '@/utils/formatMoney';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -19,8 +20,7 @@ import css from '../Admin.module.css';
 import EditPanel from '../EditPanel';
 import NovaTrackingStatus from '@/components/DeliveryFields/NovaTrackingStatus';
 import NovaShipment from './NovaShipment';
-const money = (n: string | number) =>
-  Number(n).toLocaleString('uk-UA', { style: 'currency', currency: 'UAH' });
+
 const deletableStatuses: ReadonlySet<OrderStatus> = new Set(['NEW', 'PROCESSING', 'PACKED', 'CANCELED']);
 type OrderView = 'detail' | 'status' | 'delivery' | 'payment' | 'cancel';
 const viewTitles = {
