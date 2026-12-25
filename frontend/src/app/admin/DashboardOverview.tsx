@@ -1,4 +1,5 @@
 'use client';
+import { formatMoney as money } from '@/utils/formatMoney';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { http } from '@/services/http';
@@ -10,7 +11,7 @@ type Summary = {
  products: number; orders: number; new_orders: number; customers: number;
  published_products: number; draft_products: number; hidden_by_category: number; in_stock: number;
 };
-const money = (value: number | string) => Number(value).toLocaleString('uk-UA', { style: 'currency', currency: 'UAH' });
+
 const metrics: ReadonlyArray<readonly [keyof Summary, string, AdminIconName, string]> = [
  ['products', 'Товари', 'products', '/admin/products'],
  ['orders', 'Замовлення', 'orders', '/admin/orders'],

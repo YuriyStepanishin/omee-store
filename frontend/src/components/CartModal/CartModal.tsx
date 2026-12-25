@@ -1,4 +1,5 @@
 'use client';
+import { formatMoney as money } from '@/utils/formatMoney';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -51,10 +52,7 @@ const stepTitles: Record<Step, string> = {
   done: 'Замовлення прийнято',
 };
 
-const money = (value: number) =>
-  new Intl.NumberFormat('uk-UA', { style: 'currency', currency: 'UAH' }).format(
-    value
-  );
+
 const maxQty = (product: Product) => Math.min(99, product.stock || 99);
 
 function LiqPayMethod() {
