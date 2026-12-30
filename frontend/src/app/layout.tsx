@@ -21,5 +21,5 @@ export const metadata: Metadata = {
 };
 const THEME_SCRIPT="try{document.documentElement.dataset.theme=localStorage.getItem('kateryna-theme')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}";
 export default function RootLayout({children}:{children:ReactNode}){
- return <html lang="uk" className={`${manrope.variable} ${unbounded.variable}`} suppressHydrationWarning><head><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon"/><script dangerouslySetInnerHTML={{__html:THEME_SCRIPT}}/></head><body suppressHydrationWarning><Providers><StoreChrome>{children}</StoreChrome></Providers></body></html>;
+ return <html lang="uk" className={`${manrope.variable} ${unbounded.variable}`} suppressHydrationWarning><head><link rel="icon" href="/favicon.ico?v=store2" sizes="16x16 32x32 48x48" type="image/x-icon"/><script dangerouslySetInnerHTML={{__html:THEME_SCRIPT}}/></head><body suppressHydrationWarning><Providers><StoreChrome>{children}</StoreChrome></Providers></body></html>;
 }
