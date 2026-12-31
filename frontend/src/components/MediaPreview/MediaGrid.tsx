@@ -79,8 +79,7 @@ export default function MediaGrid({ items }: { items: MediaItem[] }) {
                 ? 'right'
                 : 'center';
           return (
-            <div key={item.id} className={css.cell} data-zoomed={expanded}>
-              {expanded && <div className={css.backdrop} aria-hidden="true" />}
+            <div key={item.id} className={css.cell}>
               <div
                 className={css.tile}
                 data-video={video ? item.id : undefined}
@@ -142,11 +141,12 @@ export default function MediaGrid({ items }: { items: MediaItem[] }) {
                     type="button"
                     aria-pressed={expanded}
                     aria-label={
-                      expanded ? 'Зменшити відео' : 'Розгорнути відео'
+                      expanded ? 'Зменшити відео' : 'Збільшити відео в 1,5 раза'
                     }
                     onClick={() => setZoom(expanded ? null : item.id)}
                   >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    <span className={css.desktopIcon} aria-hidden="true">⤢ </span>
+                    <svg className={css.zoomIcon} width="24" height="24" viewBox="0 0 24 24" fill="none"
                       stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"
                       strokeLinejoin="round" aria-hidden="true">
                       <path d={expanded
