@@ -68,3 +68,42 @@
 .tile button { top: 7px; font-size: 18px; line-height: 1; }
 .tile :is(a,button):is(:hover,:focus-visible) { background: #000c; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+
+.backdrop { display: none; }
+.tile button {
+  justify-content: center;
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+@media (max-width: 767.98px) {
+  .tile button {
+    width: 44px;
+    height: 44px;
+    background: rgb(0 0 0 / 58%);
+  }
+  .tile button svg { width: 28px; height: 28px; }
+  .cell[data-zoomed="true"] { aspect-ratio: 9 / 16; width: 100%; }
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgb(0 0 0 / 68%);
+    touch-action: none;
+  }
+  .tile[data-expanded="true"] {
+    position: fixed;
+    z-index: 31;
+    inset: 0;
+    margin: auto;
+    width: min(94vw, 52vh);
+    width: min(94vw, 52dvh);
+    height: min(167.111vw, 92.444vh);
+    height: min(167.111vw, 92.444dvh);
+    transform: none;
+    transition: none;
+  }
+  .tile[data-expanded="true"] > button { width: 48px; height: 48px; }
+}
