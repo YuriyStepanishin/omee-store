@@ -79,5 +79,5 @@
     border-radius: 50%;
   }
   .desktopIcon { display: none; }
-  .zoomIcon { display: block; width: 28px; height: 28px; }
+  .zoomIcon { display: block; width: 18px; height: 18px; }
 }
